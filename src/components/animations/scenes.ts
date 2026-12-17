@@ -52,8 +52,8 @@ export const scenes: Record<string, SceneEntry> = {
     render: lime,
   },
   groove: {
-    label: 'A skip, and the on-device AI DJ switches to something dark and says why, with the language model’s tags for the new song; AirPods motion turns out to be a steady rhythm, the movement features flow through the weights the listener’s own model learned into a 98% liked read that it retrains on, and the DJ stays dark for the next pick',
-    still: 0.92,
+    label: 'In four steps: a happy song you’re not feeling shows no rhythm in your AirPods and a 22% read, so you skip; the AI DJ switches to something dark and says why, and the on-device language model tags the new song; you start nodding at 103 a minute, the vibe meter climbs and the read reaches 98%; then it retrains your model and picks a dark song next, saying why',
+    still: 0.9,
     render: groove,
   },
   bullbar: {
