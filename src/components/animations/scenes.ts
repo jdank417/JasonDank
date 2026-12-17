@@ -5,6 +5,7 @@ import chatbot from './chatbot';
 import compute from './compute';
 import dankHome from './dankhome';
 import finetune from './finetune';
+import groove from './groove';
 import humanAuth from './humanauth';
 import type { Scene } from './kit';
 import lime from './lime';
@@ -49,6 +50,11 @@ export const scenes: Record<string, SceneEntry> = {
     label: 'A photo Shift-dragged out of Finder opens the glass wheel of formats, the JPG slice lights up lime, and after the drop the island at the top of the screen fills its progress bar and the new JPG appears beside the original',
     still: 0.4,
     render: lime,
+  },
+  groove: {
+    label: 'A song plays while the listener nods along with AirPods in: the head motion turns out to be a steady rhythm at a musical rate, the groove meter fills, and the song climbs to the top of the Groove tab with the reasons behind its score',
+    still: 0.86,
+    render: groove,
   },
   bullbar: {
     label: 'A strip of live quotes floating above every window, fed through a Cloudflare Worker',

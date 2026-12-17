@@ -193,6 +193,24 @@ export const projects: Project[] = [
     demoLabel: 'download for Mac',
   },
   {
+    id: 'groove',
+    title: 'Groove — A Music Player That Learns What You Like from How You Move',
+    year: '2026',
+    categories: ['apple', 'ml'],
+    description: [
+      'An Apple Music player for iPhone that works out which songs you like from how you listen and how you move to them with AirPods in. It has a full player built on MusicKit: your library’s playlists, albums and songs, search across your library and the Apple Music catalog, Play Next and Play Later, a queue you can reorder, and a Now Playing screen with a live groove meter.',
+      'While music plays, Core Motion streams AirPods head rotation at about 25 Hz. Every two seconds the app looks at the last eight seconds on all three axes and uses autocorrelation to ask whether the head is moving in a steady, repeating rhythm at a musical rate (45 to 210 per minute). Apple Music doesn’t expose a song’s tempo, so this needs no BPM: nodding, swaying and bobbing all count, while sitting still, a single head turn or looking around don’t. Readings taken while you’re walking, running, cycling or driving are dropped using motion activity.',
+      'Movement is only part of the picture. The app also records how much of each song you heard, when you skipped, replays (including going back to the start after 30 seconds and repeat one) and volume changes. A scorer combines these into a 0 to 100 score, comparing your movement against your own normal amount, because some people bob to everything and others barely move. Not moving counts for only half as much, since you might just be at your desk, and movement earns more weight once there are about ten songs of motion history.',
+      'The Groove tab ranks your songs by score and shows every play with the reasons behind it, and scores appear as small badges next to songs everywhere in the app. Raw signals are kept in SwiftData and scores are recalculated when shown, and songs are matched by normalized title and artist, so the same song from your library and from the catalog counts as one.',
+    ],
+    highlights: [
+      'An Apple Music player for iPhone that scores every song you play from how you listen and how you move to it with AirPods in.',
+      'AirPods head motion is checked with autocorrelation for a steady rhythm at a musical rate, so no tempo is needed, and readings taken while walking or driving are dropped.',
+      'Skips, replays, volume and how much you heard are combined with movement measured against your own baseline into a 0 to 100 score, ranked in the Groove tab with the reasons behind it.',
+    ],
+    technologies: ['Swift', 'SwiftUI', 'MusicKit', 'Core Motion', 'SwiftData', 'Signal Processing'],
+  },
+  {
     id: 'bullbar',
     title: 'BullBar — SwiftUI macOS App',
     year: '2025',
