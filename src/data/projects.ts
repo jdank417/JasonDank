@@ -193,6 +193,33 @@ export const projects: Project[] = [
     demoLabel: 'download for Mac',
   },
   {
+    id: 'groove',
+    title: 'Groove — An On-Device AI DJ That Learns from How You Move',
+    year: '2026',
+    categories: ['apple', 'ml'],
+    description: [
+      'An Apple Music player for iPhone that learns which songs you like from how you move to them with AirPods in, then DJs for you. Tap Start Groove and it plays your best songs, reads how you move, and picks what’s next, in a Chill, Focus, Hype or Surprise mood, from the whole library or one playlist. It is also a full MusicKit player: playlists, albums, songs, search, a queue you can reorder, and stars that stay in sync with your Apple Music favorites.',
+      'While music plays, Core Motion streams AirPods head rotation and the app checks, every couple of seconds, whether your head is moving in a steady rhythm at a musical pace. Apple Music doesn’t expose a song’s tempo, so this uses autocorrelation and needs no BPM. Readings taken while you’re walking, running or driving are dropped.',
+      'Each song’s movement is summed up as features: how much of it you spent in rhythm, how strong and how long the grooves were, whether your intensity matched the song’s energy, whether you came back to it, and how steady your tempo was. A small model on the phone turns those into a read of whether you liked the song, and it retrains after every song, starting from practice examples and shifting to your own listening as it builds up. Time spent still isn’t a signal at all, so pausing to talk never counts against a song.',
+      'Groove measures itself honestly. “Feeling this one?” buttons let you rate songs, and the app scores the model only on ratings it never saw before making its read: it reads you right 86% of the time, and 82% of its picks are rated good. The in-sample check (90% on 41 songs you clearly liked or skipped) is shown too, labeled as the optimistic number it is.',
+      'An on-device language model tags every song once with an energy, a mood and a feel, and can be limited to tagging while the phone charges. In Groove Mode, the regular picker ranks the best matches for the mood and the AI DJ makes the final choice, with a slider from favorites to adventurous and no repeats of the last 50 songs. Smart blend fits each crossfade to the two songs, long and smooth when they match and quick when the energy or mood changes.',
+      'Insights shows what the model learned (each feature’s weight toward “liked”), your movement signature (typical nod speed, how much of your movement is in rhythm, and a histogram of nod speeds), your taste by energy and mood, the artists you vibe to most, when in the day you groove, and every signal behind it. All of it is computed on the iPhone, and nothing about your listening or movement leaves it.',
+    ],
+    highlights: [
+      'An iPhone music player and AI DJ that reads how you move to each song with AirPods in, then picks what plays next for the mood you choose.',
+      'A per-listener model on the phone turns head-motion features into a read of what you liked, retrains after every song, and is scored honestly on ratings it never saw: 86% right.',
+      'An on-device language model tags every song’s energy, mood and feel and makes the final pick, with crossfades fitted to each pair of songs. Nothing leaves the iPhone.',
+    ],
+    technologies: ['Swift', 'SwiftUI', 'MusicKit', 'Core Motion', 'On-device LLM', 'SwiftData', 'Swift Charts', 'Signal Processing'],
+    shots: [
+      { src: '/projects/groove/home.webp', width: 600, height: 1304, alt: 'The home screen: Start Groove, mood chips for Chill, Focus, Hype and Surprise, the library, and top songs with their scores', frame: 'phone' },
+      { src: '/projects/groove/learned.webp', width: 600, height: 1304, alt: 'What the model learned: a weight for each movement feature, led by in-rhythm share, and your movement signature with a typical nod speed of 125 per minute', frame: 'phone' },
+      { src: '/projects/groove/ratings.webp', width: 600, height: 1304, alt: 'Your ratings: the model reads you right 86% of the time on ratings it never saw and 82% of its picks are good, beside the in-sample model check', frame: 'phone' },
+      { src: '/projects/groove/taste.webp', width: 600, height: 1304, alt: 'Your taste as the AI sees it: average score by song energy, scores by mood, and the artists you vibe to most', frame: 'phone' },
+      { src: '/projects/groove/groove-mode.webp', width: 600, height: 1304, alt: 'Groove Mode settings: AI DJ picks, a variety slider from favorites to adventurous, no repeats of the last 50 songs, and smart blend crossfades', frame: 'phone' },
+    ],
+  },
+  {
     id: 'bullbar',
     title: 'BullBar — SwiftUI macOS App',
     year: '2025',
