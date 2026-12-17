@@ -24,6 +24,10 @@ export interface Project {
   proud?: string;
   /** An overview paragraph in Jason's words, leading the case study. */
   summary?: string;
+  /** In Jason's words: why he built it. Shown before the write-up when set. */
+  why?: string;
+  /** Headline numbers, shown as a row near the top of the case study. */
+  results?: { value: string; label: string }[];
 }
 
 export interface Shot {
@@ -197,21 +201,28 @@ export const projects: Project[] = [
     title: 'Groove — An On-Device AI DJ That Learns from How You Move',
     year: '2026',
     categories: ['apple', 'ml'],
+    summary:
+      'Groove is an Apple Music player for iPhone that learns what you like from how you move to it. With AirPods in, it reads your head movement for a steady rhythm, a model trained on you turns that into a read of whether you liked the song, and an on-device AI DJ picks what plays next and tells you why. Nothing leaves the phone.',
+    why: 'Sometimes I just wish my phone could read my mind and know what I want to listen to. I figured this was the next best thing ;)',
+    results: [
+      { value: '86%', label: 'of songs read right, on ratings the model never saw' },
+      { value: '82%', label: 'of the AI DJ’s picks rated good' },
+      { value: '100%', label: 'on the iPhone: nothing about your listening or movement leaves it' },
+    ],
     description: [
-      'An Apple Music player for iPhone that learns which songs you like from how you move to them with AirPods in, then DJs for you. Tap Start Groove and it plays your best songs, reads how you move, and picks what’s next, in a Chill, Focus, Hype or Surprise mood, from the whole library or one playlist. It is also a full MusicKit player: playlists, albums, songs, search, a queue you can reorder, and stars that stay in sync with your Apple Music favorites.',
-      'While music plays, Core Motion streams AirPods head rotation and the app checks, every couple of seconds, whether your head is moving in a steady rhythm at a musical pace. Apple Music doesn’t expose a song’s tempo, so this uses autocorrelation and needs no BPM. Readings taken while you’re walking, running or driving are dropped.',
-      'Each song’s movement is summed up as features: how much of it you spent in rhythm, how strong and how long the grooves were, whether your intensity matched the song’s energy, whether you came back to it, and how steady your tempo was. A small model on the phone turns those into a read of whether you liked the song, and it retrains after every song, starting from practice examples and shifting to your own listening as it builds up. Time spent still isn’t a signal at all, so pausing to talk never counts against a song.',
-      'Groove measures itself honestly. “Feeling this one?” buttons let you rate songs, and the app scores the model only on ratings it never saw before making its read: it reads you right 86% of the time, and 82% of its picks are rated good. The in-sample check (90% on 41 songs you clearly liked or skipped) is shown too, labeled as the optimistic number it is.',
-      'An on-device language model tags every song once with an energy, a mood and a feel, and can be limited to tagging while the phone charges. In Groove Mode, the regular picker ranks the best matches for the mood and the AI DJ makes the final choice, with a slider from favorites to adventurous and no repeats of the last 50 songs. Smart blend fits each crossfade to the two songs, long and smooth when they match and quick when the energy or mood changes.',
-      'Insights shows what the model learned (each feature’s weight toward “liked”), your movement signature (typical nod speed, how much of your movement is in rhythm, and a histogram of nod speeds), your taste by energy and mood, the artists you vibe to most, when in the day you groove, and every signal behind it. All of it is computed on the iPhone, and nothing about your listening or movement leaves it.',
+      'While music plays, Core Motion streams AirPods head rotation, and every couple of seconds Groove checks for a steady, repeating movement at a musical pace. Apple Music doesn’t expose a song’s tempo, so it uses autocorrelation on all three axes instead of matching a BPM. Nodding, swaying and bobbing all count, and readings taken while you’re walking, running or driving are dropped.',
+      'Each song’s movement becomes features: how much of it you spent in rhythm, how strong and how long the grooves were, whether your intensity matched the song’s energy, whether you came back to it, and how steady your tempo was. A small model on the phone weighs them into a read like “movement says 98% liked”, and retrains after every song, so it shifts from practice examples to your own listening. Time spent still isn’t a signal, so pausing to talk never counts against a song. “Feeling this one?” buttons collect ratings, and the model is scored only on ratings it hadn’t seen when it made its read.',
+      'An on-device language model tags every song once with an energy, a mood and a feel, and can be limited to tagging while the phone charges. In Groove Mode, the regular picker narrows the library to the best matches for the mood and the AI DJ makes the final choice, with a reason you can read: skip a song and it says “you skipped, so switching to something dark”. A variety slider runs from favorites to adventurous, the last 50 songs never repeat, and crossfades are fitted to each pair of songs, long when they match and quick when the mood changes.',
+      'It’s also a full MusicKit player, with playlists, albums, search, a queue you can reorder and stars that sync with Apple Music favorites. An Insights screen shows what the model learned, your nod speed and how much of your movement is in rhythm, your taste by energy and mood, and when in the day you groove. All of it is computed on the iPhone.',
     ],
     highlights: [
-      'An iPhone music player and AI DJ that reads how you move to each song with AirPods in, then picks what plays next for the mood you choose.',
-      'A per-listener model on the phone turns head-motion features into a read of what you liked, retrains after every song, and is scored honestly on ratings it never saw: 86% right.',
-      'An on-device language model tags every song’s energy, mood and feel and makes the final pick, with crossfades fitted to each pair of songs. Nothing leaves the iPhone.',
+      'An iPhone music player and AI DJ that reads how you move to each song with AirPods in, then picks what plays next and says why.',
+      'A model trained on your own listening turns head-motion features into a read of what you liked, retrains after every song, and gets 86% right on ratings it never saw.',
+      'An on-device language model tags every song’s energy, mood and feel and makes the final pick. Nothing leaves the iPhone.',
     ],
     technologies: ['Swift', 'SwiftUI', 'MusicKit', 'Core Motion', 'On-device LLM', 'SwiftData', 'Swift Charts', 'Signal Processing'],
     shots: [
+      { src: '/projects/groove/now-playing.webp', width: 600, height: 1304, alt: 'Groove Mode live: the on-device AI tagged the song energy 9, dark and heavy, the movement read says 98% liked from nodding at about 103 per minute, and the AI DJ explains its pick: you skipped, so switching to something dark (song and artwork hidden)', frame: 'phone' },
       { src: '/projects/groove/home.webp', width: 600, height: 1304, alt: 'The home screen: Start Groove, mood chips for Chill, Focus, Hype and Surprise, the library, and top songs with their scores', frame: 'phone' },
       { src: '/projects/groove/learned.webp', width: 600, height: 1304, alt: 'What the model learned: a weight for each movement feature, led by in-rhythm share, and your movement signature with a typical nod speed of 125 per minute', frame: 'phone' },
       { src: '/projects/groove/ratings.webp', width: 600, height: 1304, alt: 'Your ratings: the model reads you right 86% of the time on ratings it never saw and 82% of its picks are good, beside the in-sample model check', frame: 'phone' },

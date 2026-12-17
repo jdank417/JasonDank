@@ -85,6 +85,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <div className="lg:col-span-7">
             <h2 className="text-xs uppercase tracking-[0.15em] text-muted">What it does</h2>
             {project.summary && <p className="mt-4 text-lg leading-relaxed">{project.summary}</p>}
+            {project.why && (
+              <blockquote className="mt-6 border-l-2 border-accent pl-4">
+                <p className="text-xs uppercase tracking-[0.15em] text-muted">Why I built it</p>
+                <p className="mt-2 text-lg leading-relaxed">{project.why}</p>
+              </blockquote>
+            )}
+            {project.results && (
+              <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+                {project.results.map((result) => (
+                  <li key={result.label} className="rounded-md border border-border bg-card p-4">
+                    <p className="font-display text-3xl font-extrabold">{result.value}</p>
+                    <p className="mt-1 text-sm leading-snug text-muted">{result.label}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
             <ul className="mt-4 space-y-3">
               {project.description.map((line, i) => (
                 <li key={i} className="flex gap-3 leading-relaxed">
