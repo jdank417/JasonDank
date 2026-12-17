@@ -1,215 +1,202 @@
-import { draw, drawn, fade, fromBottom, fromCenter, fromLeft, hide, keyframes, play, SYSTEM_FONT, type Scene } from './kit';
+import { draw, drawn, fade, keyframes, play, fromLeft, SYSTEM_FONT, type Scene } from './kit';
 
 // ---------------------------------------------------------------------------
-// Groove: a song plays, the listener nods along with AirPods in, the head
-// motion turns out to be a steady rhythm at a musical rate, and the song climbs
-// the Groove tab's ranking.
+// Groove: the pipeline the app runs on the iPhone. AirPods motion comes in, the
+// song's movement is summed up as features, the listener's own model weighs
+// them into a read of whether they liked it (and retrains on it), then the
+// on-device language model tags the song and the AI DJ picks what's next.
 // ---------------------------------------------------------------------------
 
-const T = 12;
-/** The nodding runs over this stretch of the loop, in percent. */
-const NOD_FROM = 12;
-const NOD_TO = 66;
-const NODS = 22;
+const T = 14;
 
-const ROWS = [
-  { title: 'Harbor Lights', artist: 'The Moorings', score: '88' },
-  { title: 'Low Tide', artist: 'Ana Vale', score: '71' },
-  { title: 'Night Drive', artist: 'Kite Club', score: '91', from: '54', playing: true },
-  { title: 'Paper Boats', artist: 'Coastline', score: '40' },
+/** Feature, this song's value (0–1), and the weight the model learned (from the app's Insights). */
+const FEATURES: [string, number, number][] = [
+  ['In-rhythm share', 0.74, 1.1],
+  ['Peak strength', 0.82, 1.0],
+  ['Intensity match', 0.68, 0.67],
+  ['Longest groove', 0.6, 0.55],
+  ['Comebacks', 0.3, 0.12],
+  ['Tempo steadiness', 0.42, -0.46],
 ];
-const ROW_H = 54;
+const AXES = [
+  { color: '#ec4899', amp: 16, k: 0.42, phase: 0 },
+  { color: '#a78bfa', amp: 9, k: 0.42, phase: 1.3 },
+  { color: '#38bdf8', amp: 6, k: 0.84, phase: 0.6 },
+];
+const TAGS = ['energy 7', 'hype', 'driving'];
+const NEXT = [
+  { title: 'Low Tide', tag: 'hype · energy 8', match: '0.88', pick: true },
+  { title: 'Paper Boats', tag: 'hype · energy 7', match: '0.81' },
+  { title: 'Harbor Lights', tag: 'chill · energy 3', match: '0.34', faded: true },
+];
 
-/** A head-motion trace: a steady nod with a little wobble, as rotation rate over time. */
-function trace() {
-  const points: string[] = [];
-  for (let i = 0; i <= 120; i++) {
-    const x = 360 + i * 2;
-    const y = 312 + 24 * Math.sin(i * 0.52) + 4 * Math.sin(i * 1.9 + 1) + 3 * Math.sin(i * 0.11);
-    points.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
+const NODE = { x: 588, y: 206, r: 34 };
+const POS = '#ec4899';
+const NEG = '#38bdf8';
+
+function wave(y: number, { amp, k, phase }: (typeof AXES)[number]) {
+  const pts: string[] = [];
+  for (let i = 0; i <= 100; i++) {
+    const x = 52 + i * 1.9;
+    const v = amp * Math.sin(i * k + phase) + amp * 0.25 * Math.sin(i * 1.7 + phase * 2);
+    pts.push(`${i ? 'L' : 'M'}${x.toFixed(1)} ${(y + v).toFixed(1)}`);
   }
-  return points.join(' ');
+  return pts.join(' ');
 }
 
 export default function groove(): Scene {
-  const step = (NOD_TO - NOD_FROM) / NODS;
   const css = [
-    // Nodding: tipped forward on each beat, then back up.
-    keyframes('gv-nod', [
-      [0, 'transform:rotate(0deg)'],
-      [NOD_FROM, 'transform:rotate(0deg)'],
-      ...Array.from({ length: NODS }, (_, i): [number, string][] => [
-        [+(NOD_FROM + i * step + step / 2).toFixed(2), 'transform:rotate(9deg)'],
-        [+(NOD_FROM + (i + 1) * step).toFixed(2), 'transform:rotate(0deg)'],
-      ]).flat(),
-      [100, 'transform:rotate(0deg)'],
-    ]),
-    keyframes('gv-wave', [
-      [0, 'transform:scale(.6);opacity:0'],
-      [NOD_FROM, 'transform:scale(.6);opacity:0'],
-      [NOD_FROM + 3, 'transform:scale(1);opacity:.7'],
-      [NOD_TO, 'transform:scale(1);opacity:.7'],
-      [NOD_TO + 3, 'transform:scale(1.3);opacity:0'],
-      [100, 'transform:scale(1.3);opacity:0'],
-    ]),
-    draw('gv-trace', [NOD_FROM, NOD_TO - 6, 94, 98]),
-    fade('gv-still', [NOD_FROM + 6, NOD_FROM + 9, 94, 98]),
-    fade('gv-rhythm', [NOD_TO - 6, NOD_TO - 3, 94, 98]),
-    keyframes('gv-meter', [
-      [0, 'transform:scaleY(.08)'],
-      [NOD_FROM, 'transform:scaleY(.08)'],
-      [NOD_TO - 4, 'transform:scaleY(.86)'],
-      [94, 'transform:scaleY(.86)'],
-      [99, 'transform:scaleY(.08)'],
-      [100, 'transform:scaleY(.08)'],
-    ]),
-    keyframes('gv-scrub', [[0, 'transform:scaleX(.12)'], [100, 'transform:scaleX(.96)']]),
-    // The song climbs from third to first; the two above it each move down a row.
-    keyframes('gv-climb', [
-      [0, `transform:translateY(${2 * ROW_H}px)`],
-      [72, `transform:translateY(${2 * ROW_H}px)`],
-      [80, 'transform:translateY(0)'],
-      [94, 'transform:translateY(0)'],
-      [99, `transform:translateY(${2 * ROW_H}px)`],
-      [100, `transform:translateY(${2 * ROW_H}px)`],
-    ]),
-    keyframes('gv-drop', [
-      [0, 'transform:translateY(0)'],
-      [72, 'transform:translateY(0)'],
-      [80, `transform:translateY(${ROW_H}px)`],
-      [94, `transform:translateY(${ROW_H}px)`],
-      [99, 'transform:translateY(0)'],
-      [100, 'transform:translateY(0)'],
-    ]),
-    hide('gv-old', [68, 71, 95, 98]),
-    fade('gv-new', [68, 71, 95, 98]),
-    fade('gv-why', [80, 83, 94, 98]),
-    fade('gv-next', [86, 89, 94, 98]),
+    // Sense: the AirPods pulse and the three rotation axes stream in.
+    keyframes('gv-pulse', [[0, 'opacity:0;transform:scale(.7)'], [4, 'opacity:.8'], [12, 'opacity:0;transform:scale(1.5)'], [100, 'opacity:0;transform:scale(1.5)']]),
+    ...AXES.map((_, i) => draw(`gv-axis${i}`, [2 + i * 2, 30 + i * 2, 93, 97])),
+    fade('gv-rhythm', [30, 33, 93, 97]),
+    // Learn: features fill in, flow into the model, and it makes its read.
+    ...FEATURES.map((_, i) => keyframes(`gv-feat${i}`, [
+      [0, 'transform:scaleX(0)'],
+      [24 + i * 3, 'transform:scaleX(0)'],
+      [30 + i * 3, 'transform:scaleX(1)'],
+      [93, 'transform:scaleX(1)'],
+      [97, 'transform:scaleX(0)'],
+      [100, 'transform:scaleX(0)'],
+    ])),
+    ...FEATURES.map((_, i) => draw(`gv-flow${i}`, [40 + i, 50 + i, 93, 97])),
+    keyframes('gv-ring', [[0, 'stroke-dashoffset:.91'], [52, 'stroke-dashoffset:.91'], [62, 'stroke-dashoffset:0'], [93, 'stroke-dashoffset:0'], [97, 'stroke-dashoffset:.91'], [100, 'stroke-dashoffset:.91']]),
+    fade('gv-read', [60, 63, 93, 97]),
+    draw('gv-loop', [63, 69, 93, 97]),
+    fade('gv-retrain', [66, 69, 93, 97]),
+    // Pick: the language model tags the song, then the AI DJ chooses.
+    ...TAGS.map((_, i) => keyframes(`gv-tag${i}`, [
+      [0, 'opacity:0;transform:translateY(6px)'],
+      [66 + i * 3, 'opacity:0;transform:translateY(6px)'],
+      [69 + i * 3, 'opacity:1;transform:translateY(0)'],
+      [93, 'opacity:1;transform:translateY(0)'],
+      [97, 'opacity:0;transform:translateY(0)'],
+      [100, 'opacity:0;transform:translateY(6px)'],
+    ])),
+    ...NEXT.map((_, i) => fade(`gv-next${i}`, [76 + i * 2, 79 + i * 2, 93, 97])),
+    fade('gv-pick', [85, 87, 93, 97]),
   ];
 
-  const nodding = play('gv-nod', T, { transformBox: 'view-box', transformOrigin: '470px 196px' }, 'ease-in-out');
+  const header = (x: number, step: string, label: string) => (
+    <text x={x} y="62" fontSize="11" fontWeight="700" letterSpacing="1.4" className="fill-muted">
+      <tspan fill="var(--accent)">{step}</tspan>
+      {`  ${label}`}
+    </text>
+  );
 
   const svg = (
     <g fontFamily={SYSTEM_FONT}>
-      <defs>
-        <clipPath id="gv-screen">
-          <rect x="68" y="22" width="184" height="396" rx="26" />
-        </clipPath>
-        <linearGradient id="gv-art" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f97316" />
-          <stop offset="0.5" stopColor="#db2777" />
-          <stop offset="1" stopColor="#4c1d95" />
-        </linearGradient>
-      </defs>
+      {/* The three stages */}
+      <rect x="32.5" y="32.5" width="232" height="376" rx="16" className="fill-background stroke-border" />
+      <rect x="284.5" y="32.5" width="364" height="376" rx="16" className="fill-background stroke-border" />
+      <rect x="668.5" y="32.5" width="260" height="376" rx="16" className="fill-background stroke-border" />
+      {header(52, '1', 'SENSE')}
+      {header(304, '2', 'LEARN · YOUR MODEL')}
+      {header(688, '3', 'PICK · ON-DEVICE LLM')}
 
-      {/* Now Playing */}
-      <rect x="60" y="14" width="200" height="412" rx="34" fill="#101010" />
-      <g clipPath="url(#gv-screen)">
-        <rect x="68" y="22" width="184" height="396" fill="#17131c" />
-        <rect x="132" y="30" width="56" height="16" rx="8" fill="#000" />
-        <rect x="86" y="64" width="148" height="148" rx="14" fill="url(#gv-art)" />
-        <circle cx="160" cy="138" r="38" fill="none" stroke="#fff" strokeOpacity="0.25" strokeWidth="10" />
-        <circle cx="160" cy="138" r="8" fill="#fff" fillOpacity="0.5" />
-        <text x="86" y="236" fontSize="15" fontWeight="800" fill="#fff">Night Drive</text>
-        <text x="86" y="253" fontSize="11" fill="#fff" fillOpacity="0.55">Kite Club</text>
-        {/* The on-device language model's tag for the song */}
-        <rect x="148" y="243" width="86" height="14" rx="7" fill="#e879f9" fillOpacity="0.22" />
-        <text x="191" y="253" fontSize="8" fontWeight="700" fill="#f5d0fe" textAnchor="middle">hype · energy 7</text>
-        <rect x="86" y="268" width="148" height="4" rx="2" fill="#fff" fillOpacity="0.18" />
-        <rect x="86" y="268" width="148" height="4" rx="2" fill="#fff" style={play('gv-scrub', T, { ...fromLeft, transform: 'scaleX(.96)' }, 'linear')} />
-        {/* Previous, pause, next */}
-        <path d="M112 296 v14 M128 296 l-12 7 12 7 Z" stroke="#fff" strokeWidth="2.5" fill="#fff" />
-        <rect x="150" y="294" width="6" height="18" rx="2" fill="#fff" />
-        <rect x="163" y="294" width="6" height="18" rx="2" fill="#fff" />
-        <path d="M208 296 v14 M192 296 l12 7 -12 7 Z" stroke="#fff" strokeWidth="2.5" fill="#fff" />
-        {/* The live groove meter */}
-        <text x="86" y="344" fontSize="9" fontWeight="700" letterSpacing="1.2" fill="#fff" fillOpacity="0.55">GROOVE</text>
-        {Array.from({ length: 12 }, (_, i) => (
+      {/* 1 · AirPods motion */}
+      <g>
+        {[118, 178].map((cx, i) => (
+          <g key={cx} transform={i ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}>
+            <circle cx={cx} cy="106" r="22" fill="none" stroke="var(--accent)" strokeWidth="1.5" style={play('gv-pulse', T / 7, { opacity: 0, transformBox: 'fill-box', transformOrigin: 'center' })} />
+            <ellipse cx={cx} cy="100" rx="14" ry="12" fill="#fff" stroke="#9ca3af" strokeWidth="1.5" />
+            <ellipse cx={cx + 6} cy="98" rx="4" ry="5" fill="#1f2937" fillOpacity="0.8" />
+            <rect x={cx - 12} y="104" width="8" height="26" rx="4" fill="#fff" stroke="#9ca3af" strokeWidth="1.5" />
+          </g>
+        ))}
+        <text x="148" y="158" fontSize="11" textAnchor="middle" className="fill-muted">head rotation · 25 Hz</text>
+        {AXES.map((axis, i) => (
           <g key={i}>
-            <rect x={86 + i * 12.5} y="352" width="8" height="40" rx="3" fill="#fff" fillOpacity="0.1" />
-            <rect
-              x={86 + i * 12.5}
-              y="352"
-              width="8"
-              height="40"
-              rx="3"
-              fill={i < 4 ? '#a78bfa' : i < 8 ? '#e879f9' : '#fb7185'}
-              style={play('gv-meter', T, { ...fromBottom, transform: 'scaleY(.86)', animationDelay: `${-i * 0.04}s` })}
-            />
+            <text x="52" y={198 + i * 52} fontSize="10" fontWeight="700" className="fill-muted">{['pitch', 'roll', 'yaw'][i]}</text>
+            <path d={wave(218 + i * 52, axis)} pathLength={1} fill="none" stroke={axis.color} strokeWidth="2" strokeLinejoin="round" style={drawn(`gv-axis${i}`, T)} />
           </g>
         ))}
-        <rect x="110" y="400" width="100" height="4" rx="2" fill="#fff" fillOpacity="0.5" />
-      </g>
-
-      {/* The listener, nodding along with AirPods in */}
-      <g>
-        <circle cx="470" cy="128" r="54" fill="none" className="stroke-foreground" strokeOpacity="0.25" strokeWidth="2" style={play('gv-wave', T, { ...fromCenter, opacity: 0 })} />
-        <path d="M418 236 C426 206 446 196 470 196 C494 196 514 206 522 236" fill="none" strokeWidth="3" className="stroke-foreground" strokeOpacity="0.55" />
-        <g style={nodding}>
-          <circle cx="470" cy="140" r="40" strokeWidth="3" className="fill-background stroke-foreground" strokeOpacity="0.7" />
-          <path d="M470 150 q8 4 14 0" fill="none" strokeWidth="2.5" strokeLinecap="round" className="stroke-foreground" strokeOpacity="0.6" />
-          <circle cx="484" cy="133" r="3" className="fill-foreground" fillOpacity="0.7" />
-          {/* AirPod */}
-          <rect x="452" y="134" width="11" height="15" rx="5" fill="#fff" stroke="#9ca3af" strokeWidth="1.5" />
-          <rect x="455" y="148" width="5" height="12" rx="2.5" fill="#fff" stroke="#9ca3af" strokeWidth="1.5" />
-        </g>
-        <text x="528" y="124" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">AIRPODS · 25 HZ</text>
-        <text x="528" y="143" fontSize="13" className="fill-foreground">head rotation,</text>
-        <text x="528" y="160" fontSize="13" className="fill-foreground">three axes</text>
-      </g>
-
-      {/* The rhythm check */}
-      <g>
-        <line x1="360" y1="312" x2="600" y2="312" className="stroke-border" strokeDasharray="3 4" />
-        <path d={trace()} pathLength={1} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" style={drawn('gv-trace', T)} />
-        <g style={play('gv-still', T, { opacity: 1 })}>
-          <text x="360" y="372" fontSize="11" className="fill-muted">not walking · not driving</text>
-        </g>
         <g style={play('gv-rhythm', T, { opacity: 1 })}>
-          <rect x="356" y="384" width="248" height="34" rx="10" className="fill-background stroke-border" />
-          <text x="370" y="406" fontSize="13" fontWeight="700" className="fill-foreground">steady rhythm · 124 per min</text>
+          <rect x="50" y="362" width="196" height="30" rx="9" fill="var(--accent)" fillOpacity="0.14" />
+          <text x="148" y="382" fontSize="12" fontWeight="700" textAnchor="middle" className="fill-foreground">steady rhythm · 124/min</text>
         </g>
       </g>
 
-      {/* The Groove tab */}
+      {/* 2 · Features weighed into the read */}
       <g>
-        <rect x="650.5" y="40.5" width="270" height="384" rx="16" className="fill-background stroke-border" />
-        <text x="672" y="72" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">GROOVE · TOP SONGS</text>
-        {ROWS.map((row, i) => (
-          <g
-            key={row.title}
-            style={
-              row.playing
-                ? play('gv-climb', T, { transform: 'translateY(0)' })
-                : i < 2
-                  ? play('gv-drop', T, { transform: `translateY(${ROW_H}px)` })
-                  : undefined
-            }
-          >
-            <g transform={`translate(0 ${(row.playing ? 0 : i) * ROW_H})`}>
-              <rect x="664" y="88" width="244" height="44" rx="10" fill={row.playing ? 'var(--accent)' : 'currentColor'} fillOpacity={row.playing ? 0.14 : 0.04} />
-              <text x="678" y="107" fontSize="13" fontWeight="700" className="fill-foreground">{row.title}</text>
-              <text x="678" y="123" fontSize="10" className="fill-muted">{row.artist}</text>
-              <rect x="862" y="98" width="34" height="24" rx="12" fill={row.playing ? 'var(--accent)' : 'currentColor'} fillOpacity={row.playing ? 1 : 0.12} />
-              {row.from ? (
-                <>
-                  <text x="879" y="114.5" fontSize="12" fontWeight="800" textAnchor="middle" fill="#fff" style={play('gv-old', T, { opacity: 0 })}>{row.from}</text>
-                  <text x="879" y="114.5" fontSize="12" fontWeight="800" textAnchor="middle" fill="#fff" style={play('gv-new', T, { opacity: 1 })}>{row.score}</text>
-                </>
-              ) : (
-                <text x="879" y="114.5" fontSize="12" fontWeight="800" textAnchor="middle" className="fill-foreground">{row.score}</text>
-              )}
+        {FEATURES.map(([label, value, weight], i) => {
+          const y = 96 + i * 44;
+          const start = 448;
+          const mid = (start + NODE.x) / 2;
+          return (
+            <g key={label}>
+              <text x="304" y={y} fontSize="12" className="fill-foreground">{label}</text>
+              <rect x="304" y={y + 8} width="128" height="6" rx="3" className="fill-foreground" fillOpacity="0.08" />
+              <rect x="304" y={y + 8} width={128 * value} height="6" rx="3" fill={weight >= 0 ? POS : NEG} style={play(`gv-feat${i}`, T, { ...fromLeft, transform: 'scaleX(1)' })} />
+              <path
+                d={`M${start} ${y + 11} C${mid} ${y + 11} ${mid} ${NODE.y} ${NODE.x - NODE.r} ${NODE.y}`}
+                pathLength={1}
+                fill="none"
+                stroke={weight >= 0 ? POS : NEG}
+                strokeOpacity="0.75"
+                strokeWidth={1 + Math.abs(weight) * 3.2}
+                strokeLinecap="round"
+                style={drawn(`gv-flow${i}`, T)}
+              />
+              <text x="444" y={y} fontSize="10" textAnchor="end" className="fill-muted">{`${weight >= 0 ? '+' : '−'}${Math.abs(weight).toFixed(2)}`}</text>
             </g>
-          </g>
-        ))}
-        <g style={play('gv-why', T, { opacity: 1 })}>
-          <text x="672" y="330" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">THE MODEL’S READ: LIKED IT</text>
-          <text x="672" y="350" fontSize="12" className="fill-foreground">In rhythm 74% · nods at 124/min</text>
-          <text x="672" y="368" fontSize="12" className="fill-foreground">Matched its energy · finished it</text>
+          );
+        })}
+        <circle cx={NODE.x} cy={NODE.y} r={NODE.r} strokeWidth="7" className="stroke-border" fill="none" />
+        <circle
+          cx={NODE.x}
+          cy={NODE.y}
+          r={NODE.r}
+          fill="none"
+          stroke={POS}
+          strokeWidth="7"
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray="0.91 1"
+          transform={`rotate(-90 ${NODE.x} ${NODE.y})`}
+          style={play('gv-ring', T, { strokeDashoffset: 0 })}
+        />
+        <g style={play('gv-read', T, { opacity: 1 })}>
+          <text x={NODE.x} y={NODE.y + 6} fontSize="18" fontWeight="800" textAnchor="middle" className="fill-foreground">91</text>
+          <text x={NODE.x} y={NODE.y + 58} fontSize="12" fontWeight="700" textAnchor="middle" fill={POS}>liked it</text>
         </g>
-        <g style={play('gv-next', T, { opacity: 1 })}>
-          <line x1="672" y1="384" x2="898" y2="384" className="stroke-border" />
-          <text x="672" y="406" fontSize="11" fontWeight="700" fill="var(--accent)">AI DJ · up next: another hype song</text>
+        {/* Every song becomes training data. */}
+        <path d={`M${NODE.x} ${NODE.y + 70} C${NODE.x} 372 520 374 330 374`} pathLength={1} fill="none" stroke="var(--accent)" strokeWidth="1.5" style={drawn('gv-loop', T)} />
+        <g style={play('gv-retrain', T, { opacity: 1 })}>
+          <path d="M338 368 l-9 6 9 6" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="420" y="394" fontSize="11" textAnchor="middle" className="fill-muted">retrains after every song</text>
+        </g>
+      </g>
+
+      {/* 3 · Tag the song, pick the next one */}
+      <g>
+        <text x="688" y="98" fontSize="14" fontWeight="800" className="fill-foreground">Night Drive</text>
+        <text x="688" y="115" fontSize="11" className="fill-muted">Kite Club</text>
+        {TAGS.map((tag, i) => {
+          const x = 688 + [0, 70, 118][i];
+          return (
+            <g key={tag} style={play(`gv-tag${i}`, T, { opacity: 1 })}>
+              <rect x={x} y="128" width={tag.length * 6.6 + 16} height="22" rx="11" fill="#a78bfa" fillOpacity="0.22" />
+              <text x={x + 8} y="143" fontSize="11" fontWeight="700" className="fill-foreground">{tag}</text>
+            </g>
+          );
+        })}
+        <line x1="688" y1="172" x2="908" y2="172" className="stroke-border" />
+        <text x="688" y="196" fontSize="11" fontWeight="700" letterSpacing="1.4" className="fill-muted">AI DJ · UP NEXT</text>
+        {NEXT.map((song, i) => {
+          const y = 210 + i * 50;
+          return (
+            <g key={song.title} style={play(`gv-next${i}`, T, { opacity: 1 })} opacity={song.faded ? 0.5 : 1}>
+              <rect x="684" y={y} width="228" height="42" rx="10" className="fill-foreground" fillOpacity="0.05" />
+              {song.pick && <rect x="684" y={y} width="228" height="42" rx="10" fill="none" stroke="var(--accent)" strokeWidth="2" style={play('gv-pick', T, { opacity: 1 })} />}
+              <text x="698" y={y + 18} fontSize="12" fontWeight="700" className="fill-foreground">{song.title}</text>
+              <text x="698" y={y + 33} fontSize="10" className="fill-muted">{song.tag}</text>
+              <text x="898" y={y + 26} fontSize="12" fontWeight="700" textAnchor="end" className="fill-foreground">{song.match}</text>
+            </g>
+          );
+        })}
+        <g style={play('gv-pick', T, { opacity: 1 })}>
+          <text x="688" y="384" fontSize="11" className="fill-muted">picked on the phone · blends in over 6 s</text>
         </g>
       </g>
     </g>
