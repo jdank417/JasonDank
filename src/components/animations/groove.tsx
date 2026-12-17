@@ -84,6 +84,7 @@ export default function groove(): Scene {
     hide('gv-old', [68, 71, 95, 98]),
     fade('gv-new', [68, 71, 95, 98]),
     fade('gv-why', [80, 83, 94, 98]),
+    fade('gv-next', [86, 89, 94, 98]),
   ];
 
   const nodding = play('gv-nod', T, { transformBox: 'view-box', transformOrigin: '470px 196px' }, 'ease-in-out');
@@ -111,6 +112,9 @@ export default function groove(): Scene {
         <circle cx="160" cy="138" r="8" fill="#fff" fillOpacity="0.5" />
         <text x="86" y="236" fontSize="15" fontWeight="800" fill="#fff">Night Drive</text>
         <text x="86" y="253" fontSize="11" fill="#fff" fillOpacity="0.55">Kite Club</text>
+        {/* The on-device language model's tag for the song */}
+        <rect x="148" y="243" width="86" height="14" rx="7" fill="#e879f9" fillOpacity="0.22" />
+        <text x="191" y="253" fontSize="8" fontWeight="700" fill="#f5d0fe" textAnchor="middle">hype · energy 7</text>
         <rect x="86" y="268" width="148" height="4" rx="2" fill="#fff" fillOpacity="0.18" />
         <rect x="86" y="268" width="148" height="4" rx="2" fill="#fff" style={play('gv-scrub', T, { ...fromLeft, transform: 'scaleX(.96)' }, 'linear')} />
         {/* Previous, pause, next */}
@@ -163,13 +167,13 @@ export default function groove(): Scene {
         </g>
         <g style={play('gv-rhythm', T, { opacity: 1 })}>
           <rect x="356" y="384" width="248" height="34" rx="10" className="fill-background stroke-border" />
-          <text x="370" y="406" fontSize="13" fontWeight="700" className="fill-foreground">steady rhythm · 112 per min</text>
+          <text x="370" y="406" fontSize="13" fontWeight="700" className="fill-foreground">steady rhythm · 124 per min</text>
         </g>
       </g>
 
       {/* The Groove tab */}
       <g>
-        <rect x="650.5" y="40.5" width="270" height="350" rx="16" className="fill-background stroke-border" />
+        <rect x="650.5" y="40.5" width="270" height="384" rx="16" className="fill-background stroke-border" />
         <text x="672" y="72" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">GROOVE · TOP SONGS</text>
         {ROWS.map((row, i) => (
           <g
@@ -199,9 +203,13 @@ export default function groove(): Scene {
           </g>
         ))}
         <g style={play('gv-why', T, { opacity: 1 })}>
-          <text x="672" y="330" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">WHY NIGHT DRIVE SCORED 91</text>
-          <text x="672" y="350" fontSize="12" className="fill-foreground">Nodded along · finished it</text>
-          <text x="672" y="368" fontSize="12" className="fill-foreground">Turned it up · no skips</text>
+          <text x="672" y="330" fontSize="10" fontWeight="700" letterSpacing="1.2" className="fill-muted">THE MODEL’S READ: LIKED IT</text>
+          <text x="672" y="350" fontSize="12" className="fill-foreground">In rhythm 74% · nods at 124/min</text>
+          <text x="672" y="368" fontSize="12" className="fill-foreground">Matched its energy · finished it</text>
+        </g>
+        <g style={play('gv-next', T, { opacity: 1 })}>
+          <line x1="672" y1="384" x2="898" y2="384" className="stroke-border" />
+          <text x="672" y="406" fontSize="11" fontWeight="700" fill="var(--accent)">AI DJ · up next: another hype song</text>
         </g>
       </g>
     </g>
