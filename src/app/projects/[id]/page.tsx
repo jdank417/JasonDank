@@ -150,7 +150,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               Screenshots
             </h2>
             {phones.length > 0 && (
-              <div className="no-scrollbar -mx-5 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+              <div className="no-scrollbar -mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 sm:-mx-8 sm:scroll-px-8 sm:px-8">
                 {phones.map((shot) => (
                   <Phone key={shot.src} shot={shot} />
                 ))}

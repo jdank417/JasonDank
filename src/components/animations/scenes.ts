@@ -52,8 +52,8 @@ export const scenes: Record<string, SceneEntry> = {
     render: lime,
   },
   groove: {
-    label: 'A song the on-device AI tagged as hype plays while the listener nods along with AirPods in: the head motion turns out to be a steady rhythm at a musical pace, the groove meter fills, the model reads the song as liked and it climbs to the top of the list, and the AI DJ lines up what’s next',
-    still: 0.91,
+    label: 'AirPods head motion streams in on three axes and turns out to be a steady rhythm; the song’s movement features flow through the weights the listener’s own model learned into a read that they liked it, which it retrains on; then the on-device language model tags the song and the AI DJ picks what plays next',
+    still: 0.9,
     render: groove,
   },
   bullbar: {
