@@ -212,6 +212,7 @@ export const projects: Project[] = [
     ],
     technologies: ['Swift', 'SwiftUI', 'MusicKit', 'Core Motion', 'On-device LLM', 'SwiftData', 'Swift Charts', 'Signal Processing'],
     shots: [
+      { src: '/projects/groove/now-playing.webp', width: 600, height: 1304, alt: 'Groove Mode live: the on-device AI tagged the song energy 9, dark and heavy, the movement read says 98% liked from nodding at about 103 per minute, and the AI DJ explains its pick: you skipped, so switching to something dark (song and artwork hidden)', frame: 'phone' },
       { src: '/projects/groove/home.webp', width: 600, height: 1304, alt: 'The home screen: Start Groove, mood chips for Chill, Focus, Hype and Surprise, the library, and top songs with their scores', frame: 'phone' },
       { src: '/projects/groove/learned.webp', width: 600, height: 1304, alt: 'What the model learned: a weight for each movement feature, led by in-rhythm share, and your movement signature with a typical nod speed of 125 per minute', frame: 'phone' },
       { src: '/projects/groove/ratings.webp', width: 600, height: 1304, alt: 'Your ratings: the model reads you right 86% of the time on ratings it never saw and 82% of its picks are good, beside the in-sample model check', frame: 'phone' },
