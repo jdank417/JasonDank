@@ -5,11 +5,19 @@ import { draw, fade, keyframes, play, SYSTEM_FONT, type Scene, type Stop } from 
 // A happy song plays and the AirPods barely move: the ring stops at 22% and
 // the tile drops away. The DJ skips over the other happy song to pick a dark
 // one, and now the AirPods bob on the beat, notes float up and the ring fills
-// to 98%; the tile flies up to the shelf of songs you like, and the DJ lines
-// up another like it.
+// to 98% and the tile flies up to the shelf of songs you like. Then you tell
+// the DJ "turn it up", it answers, and lines up a louder song.
 // ---------------------------------------------------------------------------
 
-const T = 16;
+const T = 21;
+// The first 16 seconds (the skip, the pick, the groove) are written as
+// percentages of 16 s and scaled into the longer loop; the chat ends it.
+const S = 16 / T;
+const sc = (p: number) => +(p * S).toFixed(2);
+const K = (name: string, stops: Stop[]) =>
+  keyframes(name, [...stops.map(([p, v]): Stop => [sc(p), v]), [100, stops[stops.length - 1][1]]]);
+const F = (name: string, at: number[]) => fade(name, at.map(sc));
+const D = (name: string, at: number[]) => draw(name, at.map(sc));
 const PINK = '#ec4899';
 const AMBER = '#f59e0b';
 
@@ -27,8 +35,8 @@ const TILES = {
   happy: ['#fde047', '#fb923c'],
   sunny: ['#fda4af', '#facc15'],
   dark: ['#7c3aed', '#0f0f1a'],
-  dark2: ['#4338ca', '#111827'],
   red: ['#be123c', '#1f1020'],
+  loud: ['#f97316', '#be123c'],
   plum: ['#9333ea', '#1e1b4b'],
 };
 
@@ -67,37 +75,43 @@ export default function groove(): Scene {
   const beat = (GROOVE[1] - GROOVE[0]) / BEATS;
   const css = [
     // The happy song comes on, barely moves anyone, and drops away.
-    keyframes('gv-happy', [[0, `${at(SLOT(0))};opacity:1`], [6, `${HOME};opacity:1`], [28, `${HOME};opacity:1`], [34, 'transform:translate(0px,130px) scale(1);opacity:0'], [100, 'transform:translate(0px,130px) scale(1);opacity:0']]),
-    keyframes('gv-ringA', [[0, 'stroke-dashoffset:.22;opacity:1'], [8, 'stroke-dashoffset:.22'], [26, 'stroke-dashoffset:0;opacity:1'], [31, 'stroke-dashoffset:0;opacity:0'], [100, 'opacity:0']]),
-    fade('gv-pctA', [18, 21, 28, 31]),
-    fade('gv-skip', [27, 29, 34, 37]),
-    keyframes('gv-ripA', [[0, 'opacity:0'], [8, 'opacity:.35'], [26, 'opacity:.35'], [28, 'opacity:0'], [100, 'opacity:0']]),
+    K('gv-happy', [[0, `${at(SLOT(0))};opacity:1`], [6, `${HOME};opacity:1`], [28, `${HOME};opacity:1`], [34, 'transform:translate(0px,130px) scale(1);opacity:0'], [100, 'transform:translate(0px,130px) scale(1);opacity:0']]),
+    K('gv-ringA', [[0, 'stroke-dashoffset:.22;opacity:1'], [8, 'stroke-dashoffset:.22'], [26, 'stroke-dashoffset:0;opacity:1'], [31, 'stroke-dashoffset:0;opacity:0'], [100, 'opacity:0']]),
+    F('gv-pctA', [18, 21, 28, 31]),
+    F('gv-skip', [27, 29, 34, 37]),
+    K('gv-ripA', [[0, 'opacity:0'], [8, 'opacity:.35'], [26, 'opacity:.35'], [28, 'opacity:0'], [100, 'opacity:0']]),
 
     // The DJ picks: the other happy song is passed over, a dark one lifts.
-    keyframes('gv-sunny', [[0, 'opacity:1'], [35, 'opacity:1'], [38, 'opacity:.35'], [46, 'opacity:.35'], [50, 'opacity:1'], [100, 'opacity:1']]),
-    draw('gv-arc1', [35, 40, 46, 48]),
-    fade('gv-say1', [36, 39, 48, 51]),
-    keyframes('gv-dj', [[0, 'transform:scale(1) rotate(0)'], [34, 'transform:scale(1) rotate(0)'], [37, 'transform:scale(1.35) rotate(45deg)'], [40, 'transform:scale(1) rotate(90deg)'], [85, 'transform:scale(1) rotate(90deg)'], [88, 'transform:scale(1.35) rotate(135deg)'], [91, 'transform:scale(1) rotate(180deg)'], [100, 'transform:scale(1) rotate(180deg)']]),
+    K('gv-sunny', [[0, 'opacity:1'], [35, 'opacity:1'], [38, 'opacity:.35'], [46, 'opacity:.35'], [50, 'opacity:1'], [100, 'opacity:1']]),
+    D('gv-arc1', [35, 40, 46, 48]),
+    F('gv-say1', [36, 39, 48, 51]),
+    keyframes('gv-dj', [[0, 'transform:scale(1) rotate(0)'], [sc(34), 'transform:scale(1) rotate(0)'], [sc(37), 'transform:scale(1.35) rotate(45deg)'], [sc(40), 'transform:scale(1) rotate(90deg)'], [80, 'transform:scale(1) rotate(90deg)'], [82, 'transform:scale(1.35) rotate(135deg)'], [84, 'transform:scale(1) rotate(180deg)'], [100, 'transform:scale(1) rotate(180deg)']]),
 
     // The dark song: on stage, then up to the shelf.
     keyframes('gv-dark', [
       [0, at(SLOT(2))],
-      [38, at(SLOT(2))],
-      [41, at(SLOT(2), 22)],
-      [44, at(SLOT(2), 22)],
-      [50, HOME],
-      [GROOVE[1] + 2, HOME],
-      [86, at(SHELF)],
-      [94, `${at(SHELF)};opacity:1`],
-      [97, `${at(SHELF)};opacity:0`],
-      [98, `${at(SLOT(2))};opacity:0`],
+      [sc(38), at(SLOT(2))],
+      [sc(41), at(SLOT(2), 22)],
+      [sc(44), at(SLOT(2), 22)],
+      [sc(50), HOME],
+      [sc(GROOVE[1] + 2), HOME],
+      [sc(86), at(SHELF)],
+      [96, `${at(SHELF)};opacity:1`],
+      [98, `${at(SHELF)};opacity:0`],
+      [98.5, `${at(SLOT(2))};opacity:0`],
       [100, `${at(SLOT(2))};opacity:1`],
     ]),
-    keyframes('gv-pod', [[0, 'transform:rotate(0deg)'], [6, 'transform:rotate(0deg)'], ...nods(8, 26, 8, 3, true), ...nods(GROOVE[0], GROOVE[1], BEATS, 13), [100, 'transform:rotate(0deg)']]),
-    keyframes('gv-ringB', [[0, 'stroke-dashoffset:.98;opacity:0'], [GROOVE[0], 'stroke-dashoffset:.98;opacity:1'], [GROOVE[1] - 2, 'stroke-dashoffset:0;opacity:1'], [GROOVE[1] + 2, 'stroke-dashoffset:0;opacity:1'], [GROOVE[1] + 5, 'stroke-dashoffset:0;opacity:0'], [100, 'stroke-dashoffset:.98;opacity:0']]),
-    fade('gv-pctB', [GROOVE[1] - 6, GROOVE[1] - 3, GROOVE[1] + 2, GROOVE[1] + 5]),
+    keyframes('gv-pod', [
+      ...([[0, 'transform:rotate(0deg)'], [6, 'transform:rotate(0deg)'], ...nods(8, 26, 8, 3, true), ...nods(GROOVE[0], GROOVE[1], BEATS, 13)] as Stop[]).map(([p, v]): Stop => [sc(p), v]),
+      [91, 'transform:rotate(0deg)'],
+      // The louder song: bigger nods.
+      ...nods(91, 97, 4, 17),
+      [100, 'transform:rotate(0deg)'],
+    ]),
+    K('gv-ringB', [[0, 'stroke-dashoffset:.98;opacity:0'], [GROOVE[0], 'stroke-dashoffset:.98;opacity:1'], [GROOVE[1] - 2, 'stroke-dashoffset:0;opacity:1'], [GROOVE[1] + 2, 'stroke-dashoffset:0;opacity:1'], [GROOVE[1] + 5, 'stroke-dashoffset:0;opacity:0'], [100, 'stroke-dashoffset:.98;opacity:0']]),
+    F('gv-pctB', [GROOVE[1] - 6, GROOVE[1] - 3, GROOVE[1] + 2, GROOVE[1] + 5]),
     // Ripples and notes on every beat.
-    keyframes('gv-ripB', [
+    K('gv-ripB', [
       [0, 'opacity:0;transform:scale(.7)'],
       ...Array.from({ length: BEATS }, (_, i): Stop[] => {
         const t = GROOVE[0] + i * beat;
@@ -107,14 +121,32 @@ export default function groove(): Scene {
     ]),
     ...[0, 1, 2, 3, 4].map((n) => {
       const t = GROOVE[0] + 1 + n * 4.4;
-      return keyframes(`gv-note${n}`, [[0, 'opacity:0;transform:translate(0,0)'], [t, 'opacity:0;transform:translate(0,0)'], [t + 1.5, 'opacity:1'], [t + 9, 'opacity:0;transform:translate(0,-90px)'], [100, 'opacity:0;transform:translate(0,-90px)']]);
+      return K(`gv-note${n}`, [[0, 'opacity:0;transform:translate(0,0)'], [t, 'opacity:0;transform:translate(0,0)'], [t + 1.5, 'opacity:1'], [t + 9, 'opacity:0;transform:translate(0,-90px)'], [100, 'opacity:0;transform:translate(0,-90px)']]);
     }),
 
-    // It lands on the shelf and the DJ lines up another dark one.
-    keyframes('gv-pop', [[0, 'opacity:0;transform:scale(.4)'], [85, 'opacity:0;transform:scale(.4)'], [87, 'opacity:1;transform:scale(1.2)'], [91, 'opacity:0;transform:scale(1.6)'], [100, 'opacity:0;transform:scale(1.6)']]),
-    draw('gv-arc2', [86, 90, 94, 97]),
-    fade('gv-say2', [87, 90, 94, 97]),
-    keyframes('gv-next', [[0, 'transform:translateY(0)'], [88, 'transform:translateY(0)'], [91, 'transform:translateY(-22px)'], [95, 'transform:translateY(-22px)'], [98, 'transform:translateY(0)'], [100, 'transform:translateY(0)']]),
+    // It lands on the shelf.
+    K('gv-pop', [[0, 'opacity:0;transform:scale(.4)'], [85, 'opacity:0;transform:scale(.4)'], [87, 'opacity:1;transform:scale(1.2)'], [91, 'opacity:0;transform:scale(1.6)'], [100, 'opacity:0;transform:scale(1.6)']]),
+
+    // You tell the DJ "turn it up"; it answers and lines up a louder song.
+    keyframes('gv-ask', [[0, 'opacity:0;transform:translateY(10px)'], [68, 'opacity:0;transform:translateY(10px)'], [70, 'opacity:1;transform:translateY(0)'], [96, 'opacity:1;transform:translateY(0)'], [98, 'opacity:0;transform:translateY(0)'], [100, 'opacity:0;transform:translateY(10px)']]),
+    keyframes('gv-type', [[0, 'transform:scaleX(0)'], [70, 'transform:scaleX(0)'], [74, 'transform:scaleX(1)'], [100, 'transform:scaleX(1)']]),
+    fade('gv-dots', [74.5, 75.5, 78, 79]),
+    ...[0, 1, 2].map((n) =>
+      keyframes(`gv-dot${n}`, [[0, 'transform:translateY(0)'], ...[75, 76.5, 78].flatMap((t): Stop[] => [[t + n * 0.4, 'transform:translateY(0)'], [t + n * 0.4 + 0.5, 'transform:translateY(-4px)'], [t + n * 0.4 + 1, 'transform:translateY(0)']]), [100, 'transform:translateY(0)']]),
+    ),
+    fade('gv-say2', [79, 81, 96, 98]),
+    draw('gv-arc2', [82, 85, 88, 90]),
+    keyframes('gv-next', [
+      [0, at(SLOT(3))],
+      [84, at(SLOT(3))],
+      [86.5, at(SLOT(3), 22)],
+      [88, at(SLOT(3), 22)],
+      [91, HOME],
+      [96, `${HOME};opacity:1`],
+      [98, `${HOME};opacity:0`],
+      [98.5, `${at(SLOT(3))};opacity:0`],
+      [100, `${at(SLOT(3))};opacity:1`],
+    ]),
   ];
 
   const sparkle = (cx: number, cy: number, r: number) =>
@@ -153,13 +185,31 @@ export default function groove(): Scene {
         <rect x="160" y="128" width="180" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
         <text x="250" y="152" fontSize="16" fontWeight="700" textAnchor="middle" className="fill-foreground">something darker</text>
       </g>
-      <g style={play('gv-say2', T, { opacity: 0 })}>
-        <rect x="160" y="128" width="180" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
-        <text x="250" y="152" fontSize="16" fontWeight="700" textAnchor="middle" className="fill-foreground">more like this</text>
+
+      {/* You talk to the DJ: your message, it thinks, it answers */}
+      <g style={play('gv-ask', T, { opacity: 1 })}>
+        <rect x="196" y="58" width="150" height="38" rx="19" fill={PINK} />
+        <g transform="translate(218 77)">
+          <rect x="-4" y="-9" width="8" height="12" rx="4" fill="#fff" />
+          <path d="M-7 0 a7 7 0 0 0 14 0 M0 7 v4" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        <clipPath id="gv-typed">
+          <rect x="234" y="60" width="104" height="34" style={play('gv-type', T, { transformBox: 'fill-box', transformOrigin: 'left center' })} />
+        </clipPath>
+        <text x="236" y="83" fontSize="17" fontWeight="800" fill="#fff" clipPath="url(#gv-typed)">turn it up</text>
+      </g>
+      <g style={play('gv-dots', T, { opacity: 0 })}>
+        <rect x="216" y="128" width="68" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
+        {[0, 1, 2].map((n) => (
+          <circle key={n} cx={236 + n * 14} cy="146" r="4" fill="#a855f7" style={play(`gv-dot${n}`, T)} />
+        ))}
+      </g>
+      <g style={play('gv-say2', T, { opacity: 1 })}>
+        <rect x="150" y="128" width="200" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
+        <text x="250" y="152" fontSize="16" fontWeight="700" textAnchor="middle" className="fill-foreground">on it, energy up</text>
       </g>
 
       {/* The queue */}
-      <g style={play('gv-next', T)}>{tile('q3', SLOT(3).x, SLOT(3).y, 70, TILES.dark2)}</g>
       <g style={play('gv-sunny', T)}>{tile('q1', SLOT(1).x, SLOT(1).y, 70, TILES.sunny)}</g>
 
       {/* Now playing */}
@@ -171,6 +221,9 @@ export default function groove(): Scene {
       </g>
       <g style={play('gv-dark', T, { transformBox: 'view-box', transformOrigin: `${STAGE.x}px ${STAGE.y}px` })}>
         {tile('dark', STAGE.x, STAGE.y, STAGE.s, TILES.dark)}
+      </g>
+      <g style={play('gv-next', T, { transform: at(SLOT(3)).slice(10), transformBox: 'view-box', transformOrigin: `${STAGE.x}px ${STAGE.y}px` })}>
+        {tile('q3', STAGE.x, STAGE.y, STAGE.s, TILES.loud)}
       </g>
       <g style={play('gv-pctA', T, { opacity: 0 })}>
         <text x={center.x} y="416" fontSize="22" fontWeight="800" textAnchor="middle" fill={AMBER}>22%</text>
