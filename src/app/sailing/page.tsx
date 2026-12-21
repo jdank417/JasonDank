@@ -6,7 +6,7 @@ import { Download, ExternalLink, Trophy } from 'lucide-react';
 import Burgee, { burgeeLabel, type BurgeeKey } from '@/components/Burgee';
 import { certifications, clubs, highlights, racing, type ClubEntry, type RaceEntry } from '@/data/sailing';
 import { CollapsePanel, ExpandOverlay, useDisclosure } from '@/components/mobile/Disclosure';
-import RhumbLines from '@/components/RhumbLines';
+import RegattaHero from '@/components/regatta/RegattaHero';
 import LatitudeRuler, { type RulerSection } from '@/components/LatitudeRuler';
 import ScrambleText from '@/components/ScrambleText';
 import SailedMap from '@/components/SailedMap';
@@ -32,45 +32,47 @@ const SAILING_SECTIONS: RulerSection[] = [
 
 export default function SailingPage() {
   return (
-    <main id="main" className="min-h-screen">
+    <main id="main" data-scene="sundown" className="min-h-screen">
       <LatitudeRuler sections={SAILING_SECTIONS} />
       <section className="relative overflow-hidden border-b border-border">
-        {/* The label row below sits just above this line from lg up: keep 118 in step with its padding. */}
-        <RhumbLines deskRoseY={118} />
-        <div className="relative mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs uppercase tracking-[0.15em] text-muted"
-          >
-            <span>Boston, MA</span>
-            <span>/</span>
-            <span>US Sailing: Small Boat Instructor Level 1</span>
-          </motion.div>
+        <RegattaHero className="h-[min(88svh,820px)] min-h-[520px]">
+          <div className="mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-10 sm:px-8 sm:pb-14">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="sd-glow-text mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs uppercase tracking-[0.15em] text-foreground/85"
+            >
+              <span>Boston, MA</span>
+              <span>/</span>
+              <span>US Sailing: Small Boat Instructor Level 1</span>
+            </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.05 }}
-            className="font-display text-huge font-extrabold"
-          >
-            Jason Dank
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="font-display text-huge font-medium italic text-muted"
-          >
-            sailing résumé.
-          </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.05 }}
+              className="sd-glow-text font-display text-huge font-extrabold"
+            >
+              Jason Dank
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              className="sd-glow-text font-display text-huge font-medium italic text-accent"
+            >
+              sailing résumé.
+            </motion.p>
+          </div>
+        </RegattaHero>
 
+        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pb-20">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-8 max-w-2xl text-lg leading-relaxed text-muted"
+            className="max-w-2xl text-lg leading-relaxed text-muted"
           >
             Racing, instructing, and club sailing since 2012 — President and
             Captain of the Wentworth Sailing Team through 2026, racing dinghies

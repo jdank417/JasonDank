@@ -362,3 +362,32 @@ mark {
     break-inside: avoid;
   }
 }
+
+/* ---------------------------------------------------------------
+   Sundown: the sailing page's look. The page's <main> carries
+   data-scene="sundown" and the whole document takes this palette
+   while it is shown, in either theme: a navy-violet night lit by an
+   orange sun. Set on :root, so canvases reading tokens from <html>
+   draw in it too. Listed after the dark theme at its specificity.
+   --------------------------------------------------------------- */
+@media screen {
+  :root:has(main[data-scene="sundown"]),
+  :root:not([data-theme="light"]):has(main[data-scene="sundown"]),
+  :root[data-theme]:has(main[data-scene="sundown"]) {
+    color-scheme: dark;
+
+    --background: #0c0822;
+    --foreground: #f7eadb;
+    --muted: #b9addc;
+    --border: #2d2462;
+    --card: #150f35;
+    --accent: #ff8f2e;
+    --accent-ink: #1c0a00;
+    --signal: #ffc46b;
+    --danger: #ff7a6b;
+  }
+}
+
+.sd-glow-text {
+  text-shadow: 0 0 18px rgba(255, 143, 46, 0.55), 0 2px 0 rgba(12, 8, 34, 0.9);
+}
