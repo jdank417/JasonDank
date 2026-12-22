@@ -12,8 +12,8 @@ export interface RaceEntry {
 
 export const racing: RaceEntry[] = [
   {
-    id: 'fawn-libowitz',
-    boat: 'Fawn Libowitz — MAT 1070',
+    id: 'fawn-liebowitz',
+    boat: 'Fawn Liebowitz — MAT 1070',
     period: 'Apr 2025 — Present',
     venue: 'Boston Harbor — MBSA',
     flags: ['eyc'],
@@ -166,7 +166,7 @@ export const certifications = [
 ];
 
 export const highlights = [
-  { label: 'Won Figawi 2026', detail: 'Fawn Libowitz — MAT 1070' },
+  { label: 'Won Figawi 2026', detail: 'Fawn Liebowitz — MAT 1070' },
   { label: 'IOD North Americans', detail: 'Fishers Island, NY — IOD 7' },
   { label: '1st overall, Thursday series', detail: 'Boston Harbor — MBSA' },
 ];

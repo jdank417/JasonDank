@@ -46,7 +46,7 @@ export const mapViews: MapView[] = [
   {
     id: 'cape',
     label: 'Cape & Islands',
-    blurb: 'Figawi, Hyannis to Nantucket, won aboard Fawn Libowitz in 2026.',
+    blurb: 'Figawi, Hyannis to Nantucket, won aboard Fawn Liebowitz in 2026.',
     bbox: [-70.62, 41.18, -69.88, 41.76],
     height: 1046.0,
     waters: [
@@ -92,7 +92,7 @@ export const places: Place[] = [
 
   // Cape & Islands
   { id: 'hyannis', name: 'Hyannis', detail: 'Figawi start', lat: 41.6363, lon: -70.2781, kind: 'race', views: ['cape'] },
-  { id: 'nantucket', name: 'Nantucket', detail: 'Figawi finish · won aboard Fawn Libowitz, 2026', lat: 41.2865, lon: -70.0956, kind: 'race', flags: ['eyc'], views: ['cape', 'east-coast'] },
+  { id: 'nantucket', name: 'Nantucket', detail: 'Figawi finish · won aboard Fawn Liebowitz, 2026', lat: 41.2865, lon: -70.0956, kind: 'race', flags: ['eyc'], views: ['cape', 'east-coast'] },
 
   // Long Island
   { id: 'pjyc', name: 'Port Jefferson Yacht Club', detail: 'Instructor and race program · 2017–2023', lat: 40.950188, lon: -73.067309, kind: 'club', flags: ['pjyc'], views: ['long-island', 'east-coast'] },

@@ -16,7 +16,7 @@ const BOAT = [
   '    \\  MAT 1070    /',
   ' ~~~~\\____________/~~~~',
   '',
-  'Fawn Libowitz. Won Figawi 2026.',
+  'Fawn Liebowitz. Won Figawi 2026.',
 ].join('\n');
 
 const HELP = [
