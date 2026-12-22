@@ -12,7 +12,8 @@ const VERT = /* glsl */ `
 
 const LEVELS = 5;
 
-export function makePost(renderer: THREE.WebGLRenderer) {
+/** `day` keeps white sails and clouds from glowing, and leaves out the sunset grade. */
+export function makePost(renderer: THREE.WebGLRenderer, day = false) {
   const hdr = { type: THREE.HalfFloatType, depthBuffer: false };
   const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   const down = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(4, 4, hdr));
@@ -66,22 +67,23 @@ export function makePost(renderer: THREE.WebGLRenderer) {
       rays: { value: null },
       rayAmount: { value: 0 },
       time: { value: 0 },
+      day: { value: day ? 1 : 0 },
       aspect: { value: 1 },
     },
     /* glsl */ `
-      varying vec2 vUv; uniform sampler2D tex, bloom, rays; uniform float rayAmount, time, aspect;
+      varying vec2 vUv; uniform sampler2D tex, bloom, rays; uniform float rayAmount, time, aspect, day;
       vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
       void main() {
         vec2 c = vUv - 0.5;
         vec3 col = texture2D(tex, vUv).rgb;
-        col += texture2D(bloom, vUv).rgb * 0.075;
+        col += texture2D(bloom, vUv).rgb * mix(0.075, 0.03, day);
         col += texture2D(rays, vUv).rgb * vec3(1.0, 0.66, 0.42) * rayAmount;
-        col *= 1.0 - dot(c, c) * 0.55;
-        col = aces(col * 0.8);
+        col *= 1.0 - dot(c, c) * mix(0.55, 0.12, day);
+        col = aces(col * mix(0.8, 0.86, day));
         // Grade: cobalt in the shadows, gold in the highlights, a touch more colour.
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(vec3(l), col, 1.2);
-        col += vec3(-0.004, 0.0, 0.028) * (1.0 - smoothstep(0.0, 0.4, l));
+        col = mix(vec3(l), col, mix(1.2, 1.12, day));
+        col += vec3(-0.004, 0.0, 0.028) * (1.0 - smoothstep(0.0, 0.4, l)) * (1.0 - day);
         col = pow(max(col, 0.0), vec3(1.0 / 2.2));
         float g = fract(sin(dot(gl_FragCoord.xy + fract(time) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
         gl_FragColor = vec4(col + (g - 0.5) * 0.022, 1.0);
@@ -127,7 +129,7 @@ export function makePost(renderer: THREE.WebGLRenderer) {
       sun.copy(sunDir).multiplyScalar(1000).add(view.position).project(view);
       const ahead = sun.z < 1;
       const off = Math.max(Math.abs(sun.x), Math.abs(sun.y));
-      const amount = ahead ? 0.3 * (1 - THREE.MathUtils.smoothstep(off, 0.8, 1.7)) : 0;
+      const amount = ahead && !day ? 0.3 * (1 - THREE.MathUtils.smoothstep(off, 0.8, 1.7)) : 0;
       if (amount > 0) {
         rayMat.uniforms.tex.value = down[1].texture;
         rayMat.uniforms.sun.value.set(sun.x * 0.5 + 0.5, sun.y * 0.5 + 0.5);

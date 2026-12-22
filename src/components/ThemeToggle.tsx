@@ -45,8 +45,11 @@ export function toggleTheme(): Theme {
   return next;
 }
 
+/** The theme now showing. */
+export const useTheme = () => useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
 export default function ThemeToggle({ className = '' }: { className?: string }) {
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const theme = useTheme();
 
   const toggle = useCallback(() => {
     toggleTheme();

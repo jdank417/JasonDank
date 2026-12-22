@@ -4,8 +4,8 @@ import { buildFJ, buildMat1070, type FjLook, type MatLook } from './boats';
 import { mountRace, type RaceSpec } from './engine';
 
 /**
- * The two racing scenes on the sailing page, both at sunset to match its
- * palette. Positions are [ahead, up, to windward], metres; see ./engine.
+ * The two racing scenes on the sailing page: at sunset for its dark theme and
+ * on a clear morning for its light one. Positions are [ahead, up, to windward], metres; see ./engine.
  */
 
 const DUSK = {
@@ -15,6 +15,23 @@ const DUSK = {
   high: [0.105, 0.045, 0.24] as [number, number, number],
   top: [0.014, 0.012, 0.07] as [number, number, number],
 };
+
+const MORNING = {
+  horizon: [0.95, 0.84, 0.7] as [number, number, number],
+  away: [0.8, 0.8, 0.78] as [number, number, number],
+  low: [0.4, 0.63, 0.86] as [number, number, number],
+  high: [0.15, 0.38, 0.74] as [number, number, number],
+  top: [0.05, 0.19, 0.52] as [number, number, number],
+  day: true,
+};
+
+/** The same race by daylight. */
+const byDay = (spec: RaceSpec, sun: [number, number, number], water: { deep: number; shallow: number }): RaceSpec => ({
+  ...spec,
+  water: { ...spec.water, ...water },
+  sky: { sun, ...MORNING },
+  fog: { color: 0xd9dcda, near: spec.fog.near * 2, far: spec.fog.far * 1.9 },
+});
 
 const FAWN_BLUE = '#1b5fd6';
 /** Fawn Liebowitz, as she is: white all over, blue lettering, lifeline pads and bottom, with a kite to match. */
@@ -105,8 +122,10 @@ const FJ_CHARLES: RaceSpec = {
 };
 
 export const SCENES = {
-  mat: (host: HTMLElement, options?: { manual?: boolean }) => mountRace(host, MAT_FLEET, options),
-  fj: (host: HTMLElement, options?: { manual?: boolean }) => mountRace(host, FJ_CHARLES, options),
+  mat: (host: HTMLElement, day: boolean, options?: { manual?: boolean }) =>
+    mountRace(host, day ? byDay(MAT_FLEET, [-0.5, 0.6, 0.62], { deep: 0x06426f, shallow: 0x1f93ab }) : MAT_FLEET, options),
+  fj: (host: HTMLElement, day: boolean, options?: { manual?: boolean }) =>
+    mountRace(host, day ? byDay(FJ_CHARLES, [-0.5, 0.55, 0.66], { deep: 0x0d3f63, shallow: 0x2f86a0 }) : FJ_CHARLES, options),
 };
 
 // ================================================================== shores
@@ -166,19 +185,20 @@ function gable(w: number, h: number, d: number, sideways: boolean) {
   return roof;
 }
 
-/** Wooded headlands, the old town with its lamps lit, a steeple, a lighthouse and a harbour full of masts. */
-function marbleheadShore() {
+/** Wooded headlands, the old town (its lamps lit at dusk), a steeple, a lighthouse and a harbour full of masts. */
+function marbleheadShore(day: boolean) {
+  const paint = (dusk: number, light: number) => rough(day ? light : dusk);
   const r = dice(11);
   const { add, done } = builder();
-  add(rough(0x4a2350), ridge(3400, 58, [[0.004, 18, 0], [0.011, 9, 2]], 5), -1250, 0, 120);
-  add(rough(0x331c4a), ridge(1900, 30, [[0.007, 10, 1], [0.021, 4, 0]], 5), -900, 0, 420);
-  add(rough(0x2b1843), ridge(1100, 24, [[0.009, 8, 4], [0.02, 4, 2]], 5), -860, 0, -560);
-  const near = rough(0x1f1238);
+  add(paint(0x4a2350, 0x7f9a94), ridge(3400, 58, [[0.004, 18, 0], [0.011, 9, 2]], 5), -1250, 0, 120);
+  add(paint(0x331c4a, 0x5d8068), ridge(1900, 30, [[0.007, 10, 1], [0.021, 4, 0]], 5), -900, 0, 420);
+  add(paint(0x2b1843, 0x54764f), ridge(1100, 24, [[0.009, 8, 4], [0.02, 4, 2]], 5), -860, 0, -560);
+  const near = paint(0x1f1238, 0x4c6f4c);
   add(near, ridge(760, 14, [[0.013, 5, 1], [0.04, 1.6, 0]], 2), -700, 0, 160);
 
-  const walls = [0x6d4a72, 0x58406f, 0x7d5570, 0x9a7a94].map(rough);
-  const roof = rough(0x1c1233);
-  const lamp = glow(3.2, 1.35, 0.35);
+  const walls = (day ? [0xf3ede0, 0xcfd6d8, 0xb5533f, 0xe6cf9c] : [0x6d4a72, 0x58406f, 0x7d5570, 0x9a7a94]).map(rough);
+  const roof = paint(0x1c1233, 0x5b5f69);
+  const lamp = day ? rough(0x39485c) : glow(3.2, 1.35, 0.35);
   for (let i = 0; i < 64; i++) {
     const w = 7 + r() * 6;
     const h = 6 + r() * 6;
@@ -189,15 +209,15 @@ function marbleheadShore() {
     add(roof, gable(8, 3 + r() * 2.5, w, r() > 0.45), x, y + h, z);
     for (let k = 0; k < 2; k++) if (r() > 0.45) add(lamp, new THREE.PlaneGeometry(1.1, 1.6), x + 4.1, y + h * (0.35 + 0.4 * r()), z + (r() - 0.5) * w * 0.6, Math.PI / 2);
   }
-  const white = rough(0xc9b2c8);
+  const white = paint(0xc9b2c8, 0xf6f1e6);
   add(white, new THREE.BoxGeometry(6, 34, 6), -690, 22, 196);
   add(white, new THREE.CylinderGeometry(2.4, 2.8, 8, 8), -690, 43, 196);
   add(roof, new THREE.ConeGeometry(2.8, 18, 8), -690, 56, 196);
 
   // Marblehead Light: an iron column on eight splayed legs, showing a steady green.
-  add(rough(0x2b1843), ridge(170, 9, [[0.05, 2, 0]], 0.6), -560, 0, -250);
-  const iron = rough(0x7a4a3c);
-  const black = rough(0x1c1026);
+  add(paint(0x2b1843, 0x54764f), ridge(170, 9, [[0.05, 2, 0]], 0.6), -560, 0, -250);
+  const iron = paint(0x7a4a3c, 0x8a4f3c);
+  const black = paint(0x1c1026, 0x23262c);
   const [lx, lz, foot, neck] = [-552, -250, 8, 46];
   add(iron, new THREE.CylinderGeometry(1.5, 1.7, neck - foot, 16), lx, (neck + foot) / 2, lz);
   const strut = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
@@ -221,11 +241,11 @@ function marbleheadShore() {
   add(black, new THREE.CylinderGeometry(4.2, 3.4, 1, 16), lx, neck + 0.4, lz);
   add(black, new THREE.CylinderGeometry(2.5, 2.5, 5, 16), lx, neck + 3.2, lz);
   add(black, new THREE.CylinderGeometry(3.2, 3.2, 0.5, 16), lx, neck + 5.9, lz);
-  add(glow(1.4, 7, 3), new THREE.CylinderGeometry(1.7, 1.7, 3, 16), lx, neck + 7.5, lz);
+  add(day ? glow(0.35, 1.5, 0.75) : glow(1.4, 7, 3), new THREE.CylinderGeometry(1.7, 1.7, 3, 16), lx, neck + 7.5, lz);
   add(black, new THREE.ConeGeometry(2.6, 2.8, 16), lx, neck + 10.3, lz);
 
   // Masts in the harbour.
-  const spar = rough(0x2a1a3c);
+  const spar = paint(0x2a1a3c, 0xd9d4c8);
   for (let i = 0; i < 70; i++) {
     const h = 11 + r() * 11;
     const x = -600 + r() * 60;
@@ -236,7 +256,7 @@ function marbleheadShore() {
   return done();
 }
 
-/** Rows of windows, some lit, drawn once and tiled over a building's faces. */
+/** Rows of windows, `litShare` of them lit, drawn once and tiled over a building's faces. */
 function facade(cols: number, rows: number, wall: string, dark: string, litShare: number, seed: number) {
   const r = dice(seed);
   const make = (lit: boolean) => {
@@ -278,16 +298,17 @@ function block(w: number, h: number, d: number, cols: number, rows: number, unit
 }
 
 /** The far bank: trees along the river path, brick rows, a gold dome, a spire, towers, and an arched bridge. */
-function bostonShore() {
+function bostonShore(day: boolean) {
+  const paint = (dusk: number, light: number) => rough(day ? light : dusk);
   const r = dice(5);
   const { add, done } = builder();
   const Z = -210;
-  add(rough(0x2a1836), new THREE.BoxGeometry(900, 3, 60), 0, 0.2, Z - 20);
-  add(rough(0x5a4258), new THREE.BoxGeometry(900, 2.6, 1.5), 0, 0.6, Z + 10.5);
+  add(paint(0x2a1836, 0x5f7d4a), new THREE.BoxGeometry(900, 3, 60), 0, 0.2, Z - 20);
+  add(paint(0x5a4258, 0xb3a793), new THREE.BoxGeometry(900, 2.6, 1.5), 0, 0.6, Z + 10.5);
 
   // Autumn trees.
-  const leaves = [0x7a2f2c, 0x8f4a24, 0x5a2a3a, 0x9a5c26, 0x43283f].map(rough);
-  const trunk = rough(0x22142c);
+  const leaves = (day ? [0x9c4a30, 0xb9762f, 0x74803a, 0xc2933c, 0x55703a] : [0x7a2f2c, 0x8f4a24, 0x5a2a3a, 0x9a5c26, 0x43283f]).map(rough);
+  const trunk = paint(0x22142c, 0x5a4636);
   for (let i = 0; i < 128; i++) {
     const x = -450 + i * 7 + r() * 5;
     const z = Z + 2 + r() * 8;
@@ -298,16 +319,20 @@ function bostonShore() {
     }
     add(trunk, new THREE.CylinderGeometry(0.25, 0.35, 5, 6), x, 3.4, z);
   }
-  const lamp = glow(4.5, 2.2, 0.8);
+  const lamp = day ? rough(0xf3ede0) : glow(4.5, 2.2, 0.8);
   for (let i = 0; i < 30; i++) add(lamp, new THREE.SphereGeometry(0.42, 8, 6), -440 + i * 30, 5.6, Z + 11);
+
+  type Paint = [wall: string, window: string];
+  const front = (cols: number, rows: number, dusk: Paint, litShare: number, seed: number, light: Paint) =>
+    facade(cols, rows, ...(day ? light : dusk), day ? 0 : litShare, seed);
 
   // Brick rows with bow fronts, chimneys and mansard roofs.
   const bricks = [
-    facade(6, 6, '#7a3f3c', '#2c1a34', 0.2, 3),
-    facade(6, 6, '#8a5148', '#2e1c36', 0.16, 8),
-    facade(6, 6, '#65343c', '#281730', 0.22, 13),
+    front(6, 6, ['#7a3f3c', '#2c1a34'], 0.2, 3, ['#a9573f', '#3c4a5c']),
+    front(6, 6, ['#8a5148', '#2e1c36'], 0.16, 8, ['#bd7355', '#42505f']),
+    front(6, 6, ['#65343c', '#281730'], 0.22, 13, ['#8f4738', '#364356']),
   ].map((f) => f(0.9, 0));
-  const slate = rough(0x2b1c3a);
+  const slate = paint(0x2b1c3a, 0x55606e);
   for (let x = -450; x < 446; ) {
     const w = 8 + Math.floor(r() * 3) * 2;
     const h = 17 + Math.floor(r() * 4) * 2.6;
@@ -319,9 +344,9 @@ function bostonShore() {
   }
 
   // Towers, well back.
-  const glass = facade(12, 24, '#3d3f74', '#5a5f9c', 0.13, 21)(0.16, 0.75);
-  const stone = facade(10, 20, '#74597c', '#38264e', 0.17, 34)(0.85, 0);
-  const pale = facade(8, 20, '#94728a', '#432d55', 0.14, 55)(0.8, 0);
+  const glass = front(12, 24, ['#3d3f74', '#5a5f9c'], 0.13, 21, ['#7fa3bd', '#a9cbdf'])(0.16, 0.75);
+  const stone = front(10, 20, ['#74597c', '#38264e'], 0.17, 34, ['#b9b4aa', '#64798c'])(0.85, 0);
+  const pale = front(8, 20, ['#94728a', '#432d55'], 0.14, 55, ['#ded2bd', '#74899a'])(0.8, 0);
   const tower = (mat: THREE.Material, x: number, z: number, w: number, d: number, h: number, turn = 0) => add(mat, block(w, h, d, mat === glass ? 12 : mat === stone ? 10 : 8, mat === glass ? 24 : 20, 4.4), x, h / 2, z, turn);
   tower(glass, -120, -520, 44, 26, 206, 0.35);
   tower(stone, -260, -470, 40, 40, 128);
@@ -341,12 +366,12 @@ function bostonShore() {
   tower(stone, 290, -400, 44, 24, 62);
 
   // The dome on the hill, and a church spire.
-  add(rough(0x2f1c3c), ridge(260, 20, [], 1).rotateY(-Math.PI / 2) as THREE.BufferGeometry, -90, 0, -262);
+  add(paint(0x2f1c3c, 0x5f7d4a), ridge(260, 20, [], 1).rotateY(-Math.PI / 2) as THREE.BufferGeometry, -90, 0, -262);
   add(bricks[1], block(52, 18, 20, 6, 6, 3.4), -90, 28, -258);
-  const white = rough(0xd9c2cc);
+  const white = paint(0xd9c2cc, 0xf6f1e6);
   for (let i = 0; i < 9; i++) add(white, new THREE.CylinderGeometry(0.7, 0.8, 13, 10), -106 + i * 4, 28, -246);
   add(white, new THREE.CylinderGeometry(8, 8.6, 7, 28), -90, 40, -258);
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffb640, roughness: 0.22, metalness: 1, emissive: 0x7a3a08, emissiveIntensity: 0.7 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffb640, roughness: 0.22, metalness: 1, emissive: 0x7a3a08, emissiveIntensity: day ? 0.35 : 0.7 });
   add(gold, new THREE.SphereGeometry(8.4, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), -90, 43.4, -258);
   add(gold, new THREE.ConeGeometry(0.9, 6, 10), -90, 54, -258);
   add(bricks[2], block(8, 32, 8, 6, 6, 3), 128, 17, -240);

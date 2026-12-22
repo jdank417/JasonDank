@@ -11,11 +11,14 @@ export interface SkySpec {
   low: RGB;
   high: RGB;
   top: RGB;
+  /** Broad daylight: a white sun, white clouds and no stars. */
+  day?: boolean;
 }
 
 export function skyUniforms(spec: SkySpec) {
   return {
     uTime: { value: 0 },
+    uDay: { value: spec.day ? 1 : 0 },
     uSun: { value: new THREE.Vector3(...spec.sun).normalize() },
     uHorizon: { value: new THREE.Vector3(...spec.horizon) },
     uAway: { value: new THREE.Vector3(...spec.away) },
@@ -29,7 +32,7 @@ export type SkyUniforms = ReturnType<typeof skyUniforms>;
 
 /** The clear sky, shared with the water, which reflects it. */
 export const SKY_GLSL = /* glsl */ `
-  uniform float uTime;
+  uniform float uTime, uDay;
   uniform vec3 uSun, uHorizon, uAway, uLow, uHigh, uTop;
   vec3 skyBase(vec3 d) {
     float h = max(d.y, 0.0);
@@ -38,7 +41,8 @@ export const SKY_GLSL = /* glsl */ `
     col = mix(col, uHigh, smoothstep(0.1, 0.36, h));
     col = mix(col, uTop, smoothstep(0.3, 0.9, h));
     float s = max(dot(d, uSun), 0.0);
-    return col + vec3(1.0, 0.5, 0.2) * (pow(s, 7.0) * 0.22 + pow(s, 48.0) * 0.5) + vec3(1.0, 0.72, 0.4) * pow(s, 420.0) * 1.6;
+    vec3 halo = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.94, 0.82), uDay);
+    return col + halo * (pow(s, 7.0) * 0.22 + pow(s, 48.0) * 0.5) + mix(vec3(1.0, 0.72, 0.4), vec3(1.0), uDay) * pow(s, 420.0) * 1.6;
   }
 `;
 
@@ -87,9 +91,11 @@ export function makeSky(uniforms: SkyUniforms) {
           float near = pow(s, 3.0);
           vec3 dusk = mix(uHigh * 0.75, uLow * 0.55, near);
           vec3 glow = mix(uLow * 1.3 + vec3(0.1, 0.02, 0.06), vec3(1.5, 0.55, 0.2), near);
-          col = mix(col, mix(dusk, glow, lit), a * 0.86);
+          dusk = mix(dusk, vec3(0.62, 0.66, 0.77), uDay);
+          glow = mix(glow, vec3(1.1, 1.03, 0.93), uDay);
+          col = mix(col, mix(dusk, glow, lit), a * mix(0.86, 0.8, uDay));
           vec2 st = floor(d.xz / (d.y + 0.35) * 190.0);
-          col += step(0.9975, hash(st)) * smoothstep(0.35, 0.75, d.y) * (1.0 - a) * 0.5;
+          col += step(0.9975, hash(st)) * smoothstep(0.35, 0.75, d.y) * (1.0 - a) * 0.5 * (1.0 - uDay);
         }
         float disc = smoothstep(0.99925, 0.99955, s);
         col = mix(col, vec3(9.0, 5.4, 2.6), disc);

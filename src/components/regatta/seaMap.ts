@@ -4,8 +4,9 @@ import { buildMat1070, buildYacht } from './boats';
 import { FAWN } from './scenes';
 
 /**
- * The "Where I've sailed" chart as a model at dusk: low land in a calm, dark
- * sea, with a few harbour lights and a boat to sail around it. It is kept
+ * The "Where I've sailed" chart as a model: low land in a calm sea and a boat
+ * to sail around it, at dusk with a few harbour lights, or by day in the
+ * colours of a paper chart. It is kept
  * quiet on purpose, so the route and pins stand out. The wind is always from
  * the north, and the sailboat trims to it. One shader draws land and water
  * from a map of the distance to the coast, so it costs little next to the
@@ -26,6 +27,8 @@ export interface SeaMapSpec {
   river: [number, number][];
   route: [number, number][];
   craft: 'mat' | 'yacht';
+  /** By day, for the light theme. */
+  day: boolean;
   /** Draw single frames instead of running. */
   still: boolean;
   /** Called once the first frame is up. */
@@ -35,10 +38,10 @@ export interface SeaMapSpec {
 const SUN = new THREE.Vector3(-0.82, 0.36, -0.44).normalize();
 
 export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
-  const { height } = spec;
+  const { height, day } = spec;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = day ? 1.05 : 1.25;
   const canvas = renderer.domElement;
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   canvas.setAttribute('aria-hidden', 'true');
@@ -54,17 +57,18 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
   const scene = new THREE.Scene();
-  const sunlight = new THREE.DirectionalLight(0xffb27a, 3.4);
+  const sunlight = new THREE.DirectionalLight(day ? 0xfff3df : 0xffb27a, 3.4);
   sunlight.position.copy(SUN);
-  const front = new THREE.DirectionalLight(0xc9b8ff, 1.5);
+  const front = new THREE.DirectionalLight(day ? 0xffffff : 0xc9b8ff, 1.5);
   front.position.set(0.3, 0.7, 1);
-  scene.add(sunlight, front, new THREE.HemisphereLight(0xb79cff, 0x2a1c5c, 1.5));
+  scene.add(sunlight, front, day ? new THREE.HemisphereLight(0xeaf4ff, 0x9db4bd, 1.9) : new THREE.HemisphereLight(0xb79cff, 0x2a1c5c, 1.5));
 
   const uniforms = {
     uMap: { value: coastMap(spec) },
     uSize: { value: new THREE.Vector2(1000, height) },
     uSun: { value: SUN },
     uTime: { value: 0 },
+    uDay: { value: day ? 1 : 0 },
     /** Chart units to a CSS pixel, so texture reads the same on every view and screen. */
     uPx: { value: 1.5 },
     uBoat: { value: new THREE.Vector4(-9999, 0, 1, 0) },
@@ -74,12 +78,12 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
   const rows = Math.round((280 * height) / 1000);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1100, height + 160, 280, rows).rotateX(-Math.PI / 2),
-    new THREE.ShaderMaterial({ uniforms, vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG }),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: GROUND_VERT, fragmentShader: day ? GROUND_FRAG_DAY : GROUND_FRAG, toneMapped: !day }),
   );
   // Drawn in this order: ground, then the route lying on it, then the boat over both.
-  scene.add(ground, routeLine(spec.route, height, uniforms));
+  scene.add(ground, routeLine(spec.route, height, day, uniforms));
 
-  const sun = { value: SUN };
+  const sun = { value: SUN, through: day ? new THREE.Color(1, 0.96, 0.88) : undefined };
   const boat = spec.craft === 'mat' ? buildMat1070(FAWN, sun, true) : buildYacht();
   const long = boat.bow - boat.stern;
   const rig = new THREE.Group();
@@ -293,8 +297,8 @@ function noise(x: number, y: number) {
   return top * (1 - v) + low * v;
 }
 
-/** The track, as a glowing dashed line lying on the water. */
-function routeLine(route: [number, number][], height: number, uniforms: { uPx: { value: number }; uTime: { value: number } }) {
+/** The track, as a dashed line lying on the water, glowing at dusk and inked by day. */
+function routeLine(route: [number, number][], height: number, day: boolean, uniforms: { uPx: { value: number }; uTime: { value: number } }) {
   const a: number[] = [];
   const b: number[] = [];
   const corner: number[] = [];
@@ -323,9 +327,9 @@ function routeLine(route: [number, number][], height: number, uniforms: { uPx: {
       depthTest: false,
       depthWrite: false,
       side: THREE.DoubleSide,
-      // Where segments meet, the brighter one wins, so joins don't show.
+      // Where segments meet, the stronger one wins, so joins don't show.
       blending: THREE.CustomBlending,
-      blendEquation: THREE.MaxEquation,
+      blendEquation: day ? THREE.MinEquation : THREE.MaxEquation,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneFactor,
       vertexShader: /* glsl */ `
@@ -344,7 +348,7 @@ function routeLine(route: [number, number][], height: number, uniforms: { uPx: {
           gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 1.0, p.y, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform float uPx, uTime;
+        uniform float uPx, uTime, uDay;
         varying vec2 vAt; varying float vLong, vAlong;
         void main() {
           float d = length(vec2(vAt.x - clamp(vAt.x, 0.0, vLong), vAt.y)) / uPx;
@@ -353,6 +357,7 @@ function routeLine(route: [number, number][], height: number, uniforms: { uPx: {
           float core = smoothstep(1.7, 0.8, d) * dash;
           float halo = exp(-d * d * 0.12) * 0.07;
           vec3 c = vec3(1.0, 0.42, 0.1) * halo + vec3(1.0, 0.62, 0.24) * core;
+          if (uDay > 0.5) c = mix(vec3(1.0), vec3(0.62, 0.1, 0.006), core);
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -373,7 +378,7 @@ const GROUND_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }`;
 
-const GROUND_FRAG = /* glsl */ `
+const GROUND_COMMON = /* glsl */ `
   uniform sampler2D uMap; uniform vec2 uSize; uniform vec3 uSun; uniform vec4 uBoat;
   uniform float uTime, uPx, uLong;
   varying vec2 vP;
@@ -385,7 +390,48 @@ const GROUND_FRAG = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
   float land(vec2 p) { return texture2D(uMap, p / uSize).g; }
+  /** Strength of the boat's wake here. */
+  float wake(vec2 q) {
+    vec2 d = vP - uBoat.xy;
+    float aft = -dot(d, uBoat.zw) / uLong, wide = abs(d.x * uBoat.w - d.y * uBoat.z) / uLong;
+    float arms = smoothstep(0.06, 0.0, abs(wide - 0.1 - aft * 0.13)) + smoothstep(0.1, 0.0, wide) * 0.6;
+    return arms * smoothstep(-0.3, 0.1, aft) * exp(-max(aft, 0.0) * 2.0) * (0.2 + 0.25 * vnoise(q / 2.6)) * step(-0.5, aft);
+  }`;
 
+/** By day: sand and pale sea like a paper chart, with the shallows picked out along the shore. */
+const GROUND_FRAG_DAY = /* glsl */ `
+  ${GROUND_COMMON}
+  void main() {
+    vec2 at = texture2D(uMap, vP / uSize).rg;
+    float sd = at.x;
+    vec2 q = vP / uPx; // CSS pixels
+
+    float e = 5.0;
+    vec2 slope = vec2(land(vP + vec2(e, 0)) - land(vP - vec2(e, 0)), land(vP + vec2(0, e)) - land(vP - vec2(0, e))) / (2.0 * e);
+    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y) * vec3(0.7, 1.0, 0.7));
+    float lean = dot(n, uSun) - uSun.y;
+    vec3 ground = mix(vec3(0.86, 0.75, 0.56), vec3(0.76, 0.68, 0.46), smoothstep(3.0, 26.0, at.y));
+    ground *= 1.0 + clamp(lean, -0.5, 0.5) * 0.5;
+
+    float t = uTime;
+    float swell = vnoise(q / vec2(120.0, 26.0) + vec2(t * 0.04, t * 0.05)) * 0.6 + vnoise(q / vec2(52.0, 9.0) + vec2(-t * 0.06, t * 0.07)) * 0.4;
+    float off = -sd / uPx;
+    vec3 sea = mix(vec3(0.6, 0.8, 0.84), vec3(0.4, 0.655, 0.755), smoothstep(0.0, 34.0, off));
+    sea *= 0.97 + 0.06 * smoothstep(0.25, 0.8, swell);
+    float foam = smoothstep(2.4, 0.6, off - 0.6 * sin(t * 0.6 + vnoise(q / 40.0) * 6.0)) * 0.5;
+    sea = mix(sea, vec3(1.0), clamp(foam + wake(q) * 1.6, 0.0, 0.9));
+
+    float aa = max(fwidth(sd), 0.001) * 0.7;
+    vec3 c = mix(sea, ground, smoothstep(-aa, aa, sd));
+    // The shoreline, in ink.
+    c = mix(c, vec3(0.2, 0.15, 0.17), smoothstep(uPx * 0.9, uPx * 0.2, abs(sd - uPx * 0.4)) * 0.55);
+    gl_FragColor = vec4(c, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+/** At dusk: dark land and water, with a few lights along the shore. */
+const GROUND_FRAG = /* glsl */ `
+  ${GROUND_COMMON}
   void main() {
     vec2 at = texture2D(uMap, vP / uSize).rg;
     float sd = at.x;
@@ -432,10 +478,7 @@ const GROUND_FRAG = /* glsl */ `
     sea += vec3(0.4, 0.25, 0.34) * smoothstep(1.9, 0.3, off) * 0.5;
 
     // The boat's wake.
-    vec2 d = vP - uBoat.xy;
-    float aft = -dot(d, uBoat.zw) / uLong, wide = abs(d.x * uBoat.w - d.y * uBoat.z) / uLong;
-    float arms = smoothstep(0.06, 0.0, abs(wide - 0.1 - aft * 0.13)) + smoothstep(0.1, 0.0, wide) * 0.6;
-    sea += vec3(0.95, 0.75, 0.8) * arms * smoothstep(-0.3, 0.1, aft) * exp(-max(aft, 0.0) * 2.0) * (0.2 + 0.25 * vnoise(q / 2.6)) * step(-0.5, aft);
+    sea += vec3(0.95, 0.75, 0.8) * wake(q);
 
     float aa = max(fwidth(sd), 0.001) * 0.7;
     vec3 c = mix(sea, ground, smoothstep(-aa, aa, sd));

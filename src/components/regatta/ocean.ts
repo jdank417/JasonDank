@@ -163,15 +163,16 @@ export function makeOcean(spec: WaterSpec, speed: number, sky: SkyUniforms, qual
         // Light through the backs of the waves.
         float through = pow(max(dot(-V, normalize(uSun + vec3(0.0, 0.35, 0.0))), 0.0), 3.0);
         vec3 body = mix(uDeep, uShallow, clamp(0.18 + vPos.y * 0.35 + pinch * 0.6, 0.0, 1.0));
-        body += uShallow * vec3(1.5, 0.9, 0.9) * through * clamp(vPos.y * 0.4 + pinch, 0.0, 1.0) * 0.7;
+        body += uShallow * mix(vec3(1.5, 0.9, 0.9), vec3(0.7, 1.1, 1.0), uDay) * through * clamp(vPos.y * 0.4 + pinch, 0.0, 1.0) * 0.7;
 
         vec3 col = mix(body, mirror, fres);
         float s = max(dot(R, uSun), 0.0);
         float tight = mix(900.0, 260.0, smoothstep(5.0, 260.0, dist));
-        col += vec3(1.0, 0.62, 0.32) * pow(s, tight) * 9.0 * (1.0 - m.a * 0.85);
+        col += mix(vec3(1.0, 0.62, 0.32), vec3(1.0, 0.95, 0.85), uDay) * pow(s, tight) * 9.0 * (1.0 - m.a * 0.85);
 
         float sunSide = 0.5 + 0.5 * dot(-V.xz, normalize(uSun.xz));
         vec3 foamCol = mix(vec3(0.42, 0.36, 0.62), vec3(1.05, 0.72, 0.6), sunSide * (0.55 + 0.45 * lace));
+        foamCol = mix(foamCol, mix(vec3(0.72, 0.82, 0.9), vec3(1.05, 1.05, 1.02), 0.4 + 0.6 * lace), uDay);
         col = mix(col, foamCol, white * 0.92);
 
         float haze = 1.0 - exp(-dist / 1500.0);

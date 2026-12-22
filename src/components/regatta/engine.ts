@@ -5,7 +5,7 @@ import { makeSky, skyUniforms, type SkySpec } from './sky';
 
 /**
  * A small real-time racing scene: a fleet sailing one course across endless
- * water into the sunset, seen from a camera boat. Scenes (./scenes) describe
+ * water, into the sunset or by day, seen from a camera boat. Scenes (./scenes) describe
  * the fleet, the water, the coast and the camera; boats (./boats) are built
  * to their real dimensions in metres.
  *
@@ -33,7 +33,8 @@ export interface Boat {
   half: number;
 }
 
-export type SunUniform = { value: THREE.Vector3 };
+/** Where the sun is, and the colour it has coming through sailcloth (orange unless given). */
+export type SunUniform = { value: THREE.Vector3; through?: THREE.Color };
 
 export interface Entry {
   build: (sun: SunUniform) => Boat;
@@ -64,7 +65,7 @@ export interface RaceSpec {
   sky: SkySpec;
   fog: { color: number; near: number; far: number };
   /** The coast; `tile` metres of it repeat if it slides by. */
-  shore: { build: () => THREE.Object3D; tile?: number };
+  shore: { build: (day: boolean) => THREE.Object3D; tile?: number };
   /** Racing marks the fleet leaves astern now and then. */
   marks?: { color: number; every: number; side: number; scale: number };
   /** Spray thrown, 0..1. */
@@ -101,6 +102,8 @@ export function mountRace(host: HTMLElement, spec: RaceSpec, { manual = false } 
   // ---------------------------------------------------------------- sky and light
   const skyU = skyUniforms(spec.sky);
   const sunDir = skyU.uSun.value;
+  const day = !!spec.sky.day;
+  const sunU: SunUniform = day ? { value: sunDir, through: new THREE.Color(1, 0.96, 0.88) } : skyU.uSun;
   const sky = makeSky(skyU);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const skyScene = new THREE.Scene().add(sky);
@@ -110,11 +113,11 @@ export function mountRace(host: HTMLElement, spec: RaceSpec, { manual = false } 
   scene.environmentIntensity = 0.55;
   scene.add(sky);
 
-  scene.add(new THREE.HemisphereLight(0xa48ef5, 0x3a2350, 0.6));
-  const sun = new THREE.DirectionalLight(0xffa25c, 3.4);
+  scene.add(day ? new THREE.HemisphereLight(0xcfe4ff, 0x4f7f96, 0.9) : new THREE.HemisphereLight(0xa48ef5, 0x3a2350, 0.6));
+  const sun = new THREE.DirectionalLight(day ? 0xfff1dc : 0xffa25c, day ? 3 : 3.4);
   sun.position.copy(sunDir).setY(sunDir.y + 0.18).multiplyScalar(100);
   // Bounce from the bright sky behind the camera, so faces toward us still read.
-  const fill = new THREE.DirectionalLight(0xc3b2ff, 0.7);
+  const fill = new THREE.DirectionalLight(day ? 0xe6f0ff : 0xc3b2ff, 0.7);
   scene.add(sun, fill);
 
   // ---------------------------------------------------------------- water and shore
@@ -126,7 +129,7 @@ export function mountRace(host: HTMLElement, spec: RaceSpec, { manual = false } 
 
   const shores: THREE.Object3D[] = [];
   const tile = spec.shore.tile;
-  const first = spec.shore.build();
+  const first = spec.shore.build(day);
   for (let i = 0; i < (tile ? 4 : 1); i++) {
     const shore = i ? first.clone() : first;
     shores.push(shore);
@@ -135,7 +138,7 @@ export function mountRace(host: HTMLElement, spec: RaceSpec, { manual = false } 
 
   // ---------------------------------------------------------------- fleet
   const boats = spec.fleet.map((entry, i) => {
-    const boat = entry.build(skyU.uSun);
+    const boat = entry.build(sunU);
     scene.add(boat.root);
     return { entry, boat, seed: i * 7.31 + 1.7, dip: 0, owed: 0, wash: 0 };
   });
@@ -147,9 +150,9 @@ export function mountRace(host: HTMLElement, spec: RaceSpec, { manual = false } 
     return { ...gull, phase: i * 2.3, radius: 9 + i * 4, height: 11 + i * 2.6 };
   });
 
-  const spray = makeSpray(small ? 2200 : 4600, skyU.uSun);
+  const spray = makeSpray(small ? 2200 : 4600, skyU.uSun, day);
   scene.add(spray.points);
-  const post = makePost(renderer);
+  const post = makePost(renderer, day);
 
   // ---------------------------------------------------------------- input and size
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -430,7 +433,7 @@ function reflect(cam: THREE.PerspectiveCamera, out: THREE.PerspectiveCamera) {
 
 // ================================================================== spray
 
-function makeSpray(count: number, uSun: SunUniform) {
+function makeSpray(count: number, uSun: SunUniform, day: boolean) {
   const pos = new Float32Array(count * 3).fill(-1000);
   const vel = new Float32Array(count * 3);
   const look = new Float32Array(count * 2); // size, opacity
@@ -442,7 +445,12 @@ function makeSpray(count: number, uSun: SunUniform) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geometry.setAttribute('look', new THREE.BufferAttribute(look, 2));
-  const uniforms = { uSun, uScale: { value: 1000 } };
+  const uniforms = {
+    uSun: { value: uSun.value },
+    uScale: { value: 1000 },
+    uShade: { value: day ? new THREE.Vector3(0.82, 0.9, 0.98) : new THREE.Vector3(0.5, 0.42, 0.72) },
+    uLit: { value: day ? new THREE.Vector3(1.15, 1.15, 1.12) : new THREE.Vector3(1.5, 0.95, 0.68) },
+  };
   const points = new THREE.Points(
     geometry,
     new THREE.ShaderMaterial({
@@ -453,7 +461,7 @@ function makeSpray(count: number, uSun: SunUniform) {
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
-        attribute vec2 look; uniform float uScale; uniform vec3 uSun;
+        attribute vec2 look; uniform float uScale; uniform vec3 uSun, uShade, uLit;
         varying float vA; varying vec3 vC; varying float vSpin;
         void main() {
           vec4 p = viewMatrix * vec4(position, 1.0);
@@ -463,7 +471,7 @@ function makeSpray(count: number, uSun: SunUniform) {
           vA = look.y * min(1.0, px) * smoothstep(1.2, 4.0, -p.z);
           // Backlit: droplets between us and the sun light up.
           float s = max(dot(normalize(position - cameraPosition), uSun), 0.0);
-          vC = mix(vec3(0.5, 0.42, 0.72), vec3(1.5, 0.95, 0.68), 0.25 + 0.75 * pow(s, 3.0));
+          vC = mix(uShade, uLit, 0.25 + 0.75 * pow(s, 3.0));
           vSpin = position.x * 3.0 + position.z * 5.0;
         }`,
       fragmentShader: /* glsl */ `

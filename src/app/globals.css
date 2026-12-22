@@ -265,10 +265,25 @@ mark {
   }
 }
 
-/* "Where I've sailed" map (SailedMap). Land is a tint between the border and
-   card tokens, so the chart follows the theme like everything else. */
+/* "Where I've sailed" map (SailedMap): the flat chart shown until the 3D one
+   is up, in the same colours. */
 .sailed-map {
+  --land: #f0e2c8;
+  --sea: #b5d6e2;
+  --coast: #8a7a6a;
+  background: var(--sea);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sailed-map {
+    --land: #35184a;
+    --sea: #1d1758;
+    --coast: color-mix(in srgb, var(--signal) 55%, transparent);
+    background: linear-gradient(to bottom, #4a1f5e, #1d1758 45%, #0f0d38);
+  }
+}
+:root[data-theme="dark"] .sailed-map {
   --land: #35184a;
+  --sea: #1d1758;
   --coast: color-mix(in srgb, var(--signal) 55%, transparent);
   background: linear-gradient(to bottom, #4a1f5e, #1d1758 45%, #0f0d38);
 }
@@ -287,7 +302,7 @@ mark {
   stroke-width: 5.5px;
 }
 .map-river {
-  stroke: #1d1758;
+  stroke: var(--sea);
   stroke-width: 4px;
 }
 .map-route {
@@ -416,24 +431,39 @@ mark {
   }
 }
 
-/* The 3D scenes and the map are always at dusk, so what sits on them is too. */
-.dusk-panel {
-  color-scheme: dark;
-
-  --background: #0c0822;
-  --foreground: #f7eadb;
-  --muted: #b9addc;
-  --border: #2d2462;
-  --card: #150f35;
-  --accent: #ff8f2e;
-  --accent-ink: #1c0a00;
-  --signal: #ffc46b;
-  --danger: #ff7a6b;
-  color: var(--foreground);
+/* Behind the 3D racing scenes until they load, then over them under the text:
+   a clear morning in the light theme, a sunset in the dark one. */
+.race-scene {
+  --wash: 52%;
+  background: linear-gradient(to bottom, #5f9fd8 0%, #a9cde6 34%, #f3e4cf 57%, #2f86a8 58%, #0f5580 100%);
 }
-
+.race-scene-fade {
+  background:
+    radial-gradient(ellipse 62% 48% at 22% 88%, color-mix(in srgb, var(--background) var(--wash), transparent), transparent),
+    linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--background) 30%, transparent) 80%, var(--background) 100%);
+}
 .sd-glow-text {
-  text-shadow: 0 0 18px rgba(255, 143, 46, 0.55), 0 2px 0 rgba(12, 8, 34, 0.9);
+  text-shadow: 0 0 14px var(--background), 0 0 3px color-mix(in srgb, var(--background) 70%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    .race-scene {
+      --wash: 72%;
+      background: linear-gradient(to bottom, #0f0a33 0%, #3b1f86 32%, #c2486a 52%, #ff9a3c 58%, #2a2a70 59%, #0c0822 100%);
+    }
+    .sd-glow-text {
+      text-shadow: 0 0 18px rgba(255, 143, 46, 0.55), 0 2px 0 rgba(12, 8, 34, 0.9);
+    }
+  }
+}
+:root[data-theme="dark"] {
+  .race-scene {
+    --wash: 72%;
+    background: linear-gradient(to bottom, #0f0a33 0%, #3b1f86 32%, #c2486a 52%, #ff9a3c 58%, #2a2a70 59%, #0c0822 100%);
+  }
+  .sd-glow-text {
+    text-shadow: 0 0 18px rgba(255, 143, 46, 0.55), 0 2px 0 rgba(12, 8, 34, 0.9);
+  }
 }
 
 /* The sailing résumé: the same colours on white paper, on screen and in print. */

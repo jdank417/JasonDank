@@ -722,7 +722,8 @@ function setPatch(geo: THREE.BufferGeometry, cols: number, rows: number, at: (u:
 function cloth(map: THREE.Texture, sun: SunUniform, through: number, twoFaced = false) {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.7 });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uSun = sun;
+    shader.uniforms.uSun = { value: sun.value };
+    shader.uniforms.uTint = { value: sun.through ?? new THREE.Color(1, 0.72, 0.55) };
     shader.uniforms.uThrough = { value: through };
     if (twoFaced) {
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -731,13 +732,13 @@ function cloth(map: THREE.Texture, sun: SunUniform, through: number, twoFaced = 
       );
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uSun; uniform float uThrough;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSun, uTint; uniform float uThrough;')
       .replace(
         '#include <opaque_fragment>',
         `vec3 sunV = normalize((viewMatrix * vec4(uSun, 0.0)).xyz);
          float lit = pow(max(dot(-normal, sunV), 0.0), 0.7);
          float glare = pow(max(dot(-normalize(vViewPosition), sunV), 0.0), 5.0);
-         outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.55) * uThrough * lit * (0.3 + 1.25 * glare);
+         outgoingLight += diffuseColor.rgb * uTint * uThrough * lit * (0.3 + 1.25 * glare);
          #include <opaque_fragment>`,
       );
   };

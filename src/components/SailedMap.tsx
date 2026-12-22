@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Burgee from './Burgee';
+import { useTheme } from './ThemeToggle';
 import { prefersReducedMotion } from '@/lib/canvas';
 import { mapCamera } from '@/lib/mapCamera';
 import type { SeaMap } from './regatta/seaMap';
@@ -112,7 +113,8 @@ export default function SailedMap() {
   const docks = useMemo(() => tracks[viewId].map((pt) => pt.at), [viewId]);
   const river = useMemo(() => (viewId === 'boston' ? charlesRiver.map(([lat, lon]) => project(lat, lon)) : []), [viewId, project]);
 
-  // The 3D map: loaded as it nears the screen, and rebuilt for each view.
+  // The 3D map: loaded as it nears the screen, and rebuilt for each view and theme.
+  const day = useTheme() === 'light';
   const hostRef = useRef<HTMLDivElement>(null);
   const sea = useRef<SeaMap | null>(null);
   const pose = useRef<Pose | null>(null);
@@ -135,6 +137,7 @@ export default function SailedMap() {
               river,
               route,
               craft: isCoast ? 'yacht' : 'mat',
+              day,
               still: prefersReducedMotion(),
               onReady: () => setLive(viewId),
             });
@@ -154,7 +157,7 @@ export default function SailedMap() {
       sea.current = null;
       setLive(null);
     };
-  }, [coast, view, viewId, isCoast, river, route]);
+  }, [coast, view, viewId, isCoast, river, route, day]);
   const onSail = useCallback((...to: Pose) => {
     pose.current = to;
     sea.current?.sail(...to);
@@ -204,7 +207,7 @@ export default function SailedMap() {
         className={`m-0 lg:col-start-5 lg:row-span-2 lg:row-start-1 ${isCoast ? 'lg:col-span-5' : 'lg:col-span-8'}`}
       >
         <div
-          className="sailed-map dusk-panel relative mx-auto w-full overflow-hidden rounded-xl border border-border"
+          className="sailed-map relative mx-auto w-full overflow-hidden rounded-xl border border-border"
           style={{ aspectRatio: lens.aspect.toFixed(4), maxWidth: `calc(76vh * ${lens.aspect.toFixed(4)})` }}
           onMouseLeave={() => setActive(null)}
         >
@@ -235,7 +238,7 @@ export default function SailedMap() {
             {view.waters.map((w) => (
               <span
                 key={w.name}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[0.6rem] uppercase italic tracking-[0.18em] text-foreground/75 [text-shadow:0_1px_6px_#0c0822] sm:text-[0.65rem] ${w.wide ? 'hidden sm:block' : ''}`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[0.6rem] uppercase italic tracking-[0.18em] text-foreground/75 [text-shadow:0_1px_6px_var(--background)] sm:text-[0.65rem] ${w.wide ? 'hidden sm:block' : ''}`}
                 style={keepIn(at(view, project(w.lat, w.lon)))}
               >
                 {w.name}
