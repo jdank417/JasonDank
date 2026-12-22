@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Burgee from './Burgee';
 import { prefersReducedMotion } from '@/lib/canvas';
+import { mapCamera } from '@/lib/mapCamera';
+import type { SeaMap } from './regatta/seaMap';
 import {
   charlesRiver,
   delivery,
@@ -25,10 +27,32 @@ function projector(view: MapView) {
   return (lat: number, lon: number): [number, number] => [(lon - west) * scale, (top - merc(lat)) * scale];
 }
 
-const at = (view: MapView, [x, y]: [number, number]): CSSProperties => ({
-  left: `${x / 10}%`,
-  top: `${(y / view.height) * 100}%`,
-});
+/** Where a chart position shows on the tilted map. */
+const at = (view: MapView, [x, y]: [number, number]): CSSProperties => {
+  const [left, top] = mapCamera(view.height).place(x, y);
+  return { left: `${left * 100}%`, top: `${top * 100}%` };
+};
+
+/** Holds a centred label clear of the map's sides. */
+const keepIn = ({ left, top }: CSSProperties): CSSProperties => ({ left: `clamp(5.5rem, ${left}, calc(100% - 5.5rem))`, top });
+
+type Pose = [x: number, y: number, heading: number, show: boolean];
+
+/** The coastline path (relative lines only) seen through the map camera, for before the 3D map is up. */
+function tiltPath(d: string, place: (x: number, y: number) => [number, number], h: number) {
+  return d.replace(/M([^z]*)z/g, (_, ring: string) => {
+    const n = ring.match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+    let [x, y] = [0, 0];
+    let out = 'M';
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      x += n[i];
+      y += n[i + 1];
+      const [u, v] = place(x, y);
+      out += `${(u * 1000).toFixed(1)} ${(v * h).toFixed(1)} `;
+    }
+    return `${out}z`;
+  });
+}
 
 interface Marker {
   id: string;
@@ -81,11 +105,67 @@ export default function SailedMap() {
   // Stable per view, so the boat's animation isn't restarted by re-renders.
   const track = useMemo(() => tracks[viewId].map((pt) => project(pt.lat, pt.lon)), [viewId, project]);
   const docks = useMemo(() => tracks[viewId].map((pt) => pt.at), [viewId]);
-  const river = viewId === 'boston' ? charlesRiver.map(([lat, lon]) => project(lat, lon)) : [];
+  const river = useMemo(() => (viewId === 'boston' ? charlesRiver.map(([lat, lon]) => project(lat, lon)) : []), [viewId, project]);
+
+  // The 3D map: loaded as it nears the screen, and rebuilt for each view.
+  const hostRef = useRef<HTMLDivElement>(null);
+  const sea = useRef<SeaMap | null>(null);
+  const pose = useRef<Pose | null>(null);
+  const [live, setLive] = useState<MapViewId | null>(null);
+  const coast = coasts[viewId];
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !coast) return;
+    let stopped = false;
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        import('./regatta/seaMap')
+          .then(({ mountSeaMap }) => {
+            if (stopped) return;
+            sea.current = mountSeaMap(host, {
+              coast,
+              height: view.height,
+              river,
+              route: track,
+              craft: isCoast ? 'yacht' : 'mat',
+              still: prefersReducedMotion(),
+              onReady: () => setLive(viewId),
+            });
+            if (pose.current) sea.current.sail(...pose.current);
+          })
+          .catch(() => {
+            // No WebGL, or the chunk failed: the flat map stays.
+          });
+      },
+      { rootMargin: '300px' },
+    );
+    near.observe(host);
+    return () => {
+      stopped = true;
+      near.disconnect();
+      sea.current?.stop();
+      sea.current = null;
+      setLive(null);
+    };
+  }, [coast, view, viewId, isCoast, river, track]);
+  const onSail = useCallback((...to: Pose) => {
+    pose.current = to;
+    sea.current?.sail(...to);
+  }, []);
+
+  const lens = useMemo(() => mapCamera(view.height), [view]);
+  const tall = 1000 / lens.aspect;
+  const flat = useMemo(() => (coast ? tiltPath(coast, lens.place, tall) : ''), [coast, lens, tall]);
 
   const activeMarker = [...pins, ...stops].find((m) => m.id === active);
   const dockedMarker = [...pins, ...stops].find((m) => m.id === docked);
-  const points = (pts: [number, number][]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const points = (pts: [number, number][]) =>
+    pts
+      .map(([x, y]) => lens.place(x, y))
+      .map(([u, v]) => `${(u * 1000).toFixed(1)},${(v * tall).toFixed(1)}`)
+      .join(' ');
 
   const select = (id: MapViewId) => {
     setViewId(id);
@@ -116,22 +196,20 @@ export default function SailedMap() {
 
       {/* The map. Height is capped so the tall East Coast view still fits a screen. */}
       <figure
-        className={`m-0 lg:col-start-5 lg:row-span-2 lg:row-start-1 ${isCoast ? 'lg:col-span-4' : 'lg:col-span-8'}`}
+        className={`m-0 lg:col-start-5 lg:row-span-2 lg:row-start-1 ${isCoast ? 'lg:col-span-5' : 'lg:col-span-8'}`}
       >
         <div
-          className="sailed-map relative mx-auto w-full overflow-hidden rounded-md border border-border bg-card"
-          style={{ aspectRatio: `1000 / ${view.height}`, maxWidth: `calc(72vh * ${(1000 / view.height).toFixed(4)})` }}
+          className="sailed-map relative mx-auto w-full overflow-hidden rounded-xl border border-border"
+          style={{ aspectRatio: lens.aspect.toFixed(4), maxWidth: `calc(76vh * ${lens.aspect.toFixed(4)})` }}
           onMouseLeave={() => setActive(null)}
         >
           <svg
             key={viewId}
-            viewBox={`0 0 1000 ${view.height}`}
+            viewBox={`0 0 1000 ${tall.toFixed(1)}`}
             className="map-fade absolute inset-0 h-full w-full"
             aria-hidden
           >
-            {coasts[viewId] && (
-              <path d={coasts[viewId]} fillRule="evenodd" className="map-land" vectorEffect="non-scaling-stroke" />
-            )}
+            {flat && <path d={flat} fillRule="evenodd" className="map-land" vectorEffect="non-scaling-stroke" />}
             {river.length > 0 && (
               <>
                 <polyline points={points(river)} className="map-river-bank" vectorEffect="non-scaling-stroke" />
@@ -141,13 +219,19 @@ export default function SailedMap() {
             <polyline points={points(track)} className="map-route" vectorEffect="non-scaling-stroke" />
           </svg>
 
+          <div
+            ref={hostRef}
+            aria-hidden
+            className={`absolute inset-0 transition-opacity duration-700 ${live === viewId ? 'opacity-100' : 'opacity-0'}`}
+          />
+
           {/* Overlay: labels and markers in CSS pixels, so they stay crisp at any size. */}
           <div key={`${viewId}-pins`} className="map-fade absolute inset-0" aria-hidden>
             {view.waters.map((w) => (
               <span
                 key={w.name}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[0.6rem] uppercase italic tracking-[0.18em] text-muted/80 sm:text-[0.65rem] ${w.wide ? 'hidden sm:block' : ''}`}
-                style={at(view, project(w.lat, w.lon))}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[0.6rem] uppercase italic tracking-[0.18em] text-foreground/75 [text-shadow:0_1px_6px_#0c0822] sm:text-[0.65rem] ${w.wide ? 'hidden sm:block' : ''}`}
+                style={keepIn(at(view, project(w.lat, w.lon)))}
               >
                 {w.name}
               </span>
@@ -164,8 +248,10 @@ export default function SailedMap() {
                 style={at(view, m.xy)}
               >
                 <span
-                  className={`block rounded-full border border-foreground transition-transform ${
-                    active === m.id || docked === m.id ? 'h-3 w-3 bg-accent' : 'h-2 w-2 bg-card'
+                  className={`block rounded-full border transition-transform ${
+                    active === m.id || docked === m.id
+                      ? 'h-3 w-3 border-foreground bg-accent shadow-[0_0_14px_3px_var(--accent)]'
+                      : 'h-2 w-2 border-[#1c0a00]/60 bg-signal shadow-[0_0_8px_1px_var(--accent)]'
                   }`}
                 />
               </button>
@@ -182,7 +268,16 @@ export default function SailedMap() {
               />
             ))}
 
-            <Boat key={viewId} view={view} points={track} docks={docks} onDock={setDocked} travel={TRAVEL_SECONDS[viewId]} />
+            <Boat
+              key={viewId}
+              view={view}
+              points={track}
+              docks={docks}
+              onDock={setDocked}
+              onSail={onSail}
+              modelled={live === viewId}
+              travel={TRAVEL_SECONDS[viewId]}
+            />
 
             {activeMarker ? (
               <Callout marker={activeMarker} view={view} />
@@ -228,7 +323,7 @@ export default function SailedMap() {
       </div>
 
       {stops.length > 0 && (
-        <div className="lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
+        <div className="lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-1">
           <p className="text-xs uppercase tracking-[0.12em] text-muted">
             2023 delivery · {stops.length} logged stops, south to north
           </p>
@@ -266,19 +361,24 @@ const END_SECONDS = 1.6;
 /**
  * A small boat that sails the view's track on a loop, tying up for a moment
  * at each pin. It only runs while the map is on screen, and stays parked at
- * the first pin under reduced motion.
+ * the first pin under reduced motion. On the 3D map it is a model there, sent
+ * along by `onSail`; the icon here is for the flat one.
  */
 function Boat({
   view,
   points,
   docks,
   onDock,
+  onSail,
+  modelled,
   travel,
 }: {
   view: MapView;
   points: [number, number][];
   docks: (string | undefined)[];
   onDock: (id: string | null) => void;
+  onSail: (...to: Pose) => void;
+  modelled: boolean;
   travel: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -300,12 +400,16 @@ function Boat({
     let along = 0; // distance into that leg
     let wait = 0; // seconds left tied up
     let heading = course(0);
+    let fading = false;
     const put = () => {
       const [x0, y0] = points[leg];
       const [x1, y1] = points[leg + 1];
       const f = lengths[leg] ? along / lengths[leg] : 0;
-      el.style.left = `${(x0 + (x1 - x0) * f) / 10}%`;
-      el.style.top = `${((y0 + (y1 - y0) * f) / view.height) * 100}%`;
+      const spot: [number, number] = [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+      const { left, top } = at(view, spot);
+      el.style.left = String(left);
+      el.style.top = String(top);
+      onSail(...spot, heading, !fading);
       el.style.transform = `translate(-50%, -50%) rotate(${heading}deg)`;
     };
 
@@ -316,7 +420,6 @@ function Boat({
     wait = pause;
     let raf = 0;
     let last = 0;
-    let fading = false;
     const tick = (ts: number) => {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
       last = ts;
@@ -379,11 +482,11 @@ function Boat({
       cancelAnimationFrame(raf);
       onDock(null);
     };
-  }, [view, points, docks, onDock, travel]);
+  }, [view, points, docks, onDock, onSail, travel]);
 
   return (
     <div ref={ref} className="pointer-events-none absolute z-[5] transition-opacity duration-500" aria-hidden>
-      <svg viewBox="-8 -12 16 24" className="h-6 w-4 drop-shadow-sm">
+      <svg viewBox="-8 -12 16 24" className={`h-6 w-4 drop-shadow-sm ${modelled ? 'hidden' : ''}`}>
         <path d="M0 -11 C5 -5 5 4 3.5 10 L-3.5 10 C-5 4 -5 -5 0 -11 Z" fill="var(--card)" stroke="var(--foreground)" strokeWidth="1.3" strokeLinejoin="round" />
         <path d="M0 -4 Q 4.5 1.5 0.5 8" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
         <circle cy="-4" r="1.3" fill="var(--foreground)" />
@@ -437,14 +540,14 @@ function MarkerDot({ kind, active }: { kind: Place['kind']; active: boolean }) {
     // A racing mark: a small diamond.
     return (
       <span
-        className={`block rotate-45 border border-foreground bg-accent transition-transform ${active ? 'h-3 w-3' : 'h-2.5 w-2.5'}`}
+        className={`block rotate-45 border border-foreground bg-accent shadow-[0_0_12px_2px_var(--accent)] transition-transform ${active ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'}`}
       />
     );
   }
   return (
     <span
       className={`block rounded-full border-2 border-foreground transition-transform ${
-        active ? 'h-3.5 w-3.5 bg-accent' : 'h-2.5 w-2.5 bg-card'
+        active ? 'h-3.5 w-3.5 bg-accent shadow-[0_0_14px_3px_var(--accent)]' : 'h-2.5 w-2.5 bg-[#1b5fd6] shadow-[0_0_10px_1px_#4d86ff]'
       }`}
     />
   );

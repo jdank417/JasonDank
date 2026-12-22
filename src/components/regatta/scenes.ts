@@ -16,9 +16,20 @@ const DUSK = {
   top: [0.014, 0.012, 0.07] as [number, number, number],
 };
 
+const FAWN_BLUE = '#1b5fd6';
+/** Fawn Liebowitz, as she is: white all over, blue lettering, lifeline pads and bottom, with a kite to match. */
+export const FAWN: MatLook = {
+  hull: '#f8f7f8',
+  bottom: 0x1a6fa8,
+  name: [['FAWN', 'LIEBOWITZ'], FAWN_BLUE],
+  pads: 0x1f4fc4,
+  kite: ['plain', FAWN_BLUE, '#164fb8', '#0c1230'],
+  crew: [0xff2f72, 0x23304f, 0xd5d8de, 0x26407a, 0xd8263c, 0x2456d6],
+};
+
 const mats: [number, number, MatLook][] = [
-  [0, 0, { hull: '#f6f4f1', flash: '#ff6a2b', name: 'Fawn Libowitz', kite: ['sunburst', '#ff5a2a', '#ffd9a8', '#ffffff'], crew: [0xff6a2b, 0x2a3158] }],
-  [-19, 15, { hull: '#1d2140', flash: '#e8e4f0', kite: ['chevron', '#f4f1ff', '#2f49d8', '#ff3d6e'], crew: [0xe8e4f0, 0x2f49d8] }],
+  [0, 0, FAWN],
+  [-19, 15, { hull: '#1d2140', flash: '#e8e4f0', kite: ['sunburst', '#ff5a2a', '#ffd9a8', '#ffffff'], crew: [0xe8e4f0, 0xff6a2b] }],
   [-31, -9, { hull: '#f2f0ec', flash: '#14a7a0', kite: ['bands', '#ffffff', '#12b5a6', '#ffcf3a'], crew: [0x14a7a0, 0x23252f] }],
   [-46, 27, { hull: '#23252f', flash: '#ffc42e', kite: ['split', '#ffc42e', '#ff3f86', '#ffffff'], crew: [0xffc42e, 0x23252f] }],
   [-64, 9, { hull: '#f2f0ec', flash: '#d8262e', kite: ['sunburst', '#ec2f45', '#ffffff', '#ffd23f'], crew: [0xd8262e, 0xf4f1ea] }],
@@ -47,8 +58,8 @@ const MAT_FLEET: RaceSpec = {
   spray: 1,
   gulls: 3,
   camera: {
-    landscape: { fov: 40, from: [35, 3.2, 17], to: [-6, 5, 8.2], sway: [2.6, 0.7, 4.4] },
-    portrait: { fov: 56, from: [27, 2.4, 10], to: [-4, 4.6, 0], sway: [2.6, 0.6, 3.6] },
+    landscape: { fov: 42, from: [28, 3.1, 25], to: [-8, 6, 6.4], sway: [3.4, 0.6, 3.4] },
+    portrait: { fov: 56, from: [21, 2.5, 18.5], to: [-3, 4.8, 0], sway: [2.8, 0.5, 2.8] },
   },
   shake: 0.045,
 };
@@ -183,12 +194,35 @@ function marbleheadShore() {
   add(white, new THREE.CylinderGeometry(2.4, 2.8, 8, 8), -690, 43, 196);
   add(roof, new THREE.ConeGeometry(2.8, 18, 8), -690, 56, 196);
 
-  // The light on the point.
-  add(rough(0x2b1843), ridge(150, 9, [[0.05, 2, 0]], 0.6), -560, 0, -150);
-  add(white, new THREE.CylinderGeometry(2.1, 3.4, 26, 20), -555, 20, -150);
-  add(roof, new THREE.CylinderGeometry(3, 3, 0.8, 20), -555, 33.4, -150);
-  add(glow(9, 5, 2), new THREE.CylinderGeometry(1.4, 1.4, 3, 16), -555, 35.2, -150);
-  add(roof, new THREE.ConeGeometry(2.3, 2.6, 20), -555, 38, -150);
+  // Marblehead Light: an iron column on eight splayed legs, showing a steady green.
+  add(rough(0x2b1843), ridge(170, 9, [[0.05, 2, 0]], 0.6), -560, 0, -250);
+  const iron = rough(0x7a4a3c);
+  const black = rough(0x1c1026);
+  const [lx, lz, foot, neck] = [-552, -250, 8, 46];
+  add(iron, new THREE.CylinderGeometry(1.5, 1.7, neck - foot, 16), lx, (neck + foot) / 2, lz);
+  const strut = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
+    const geo = new THREE.CylinderGeometry(radius, radius, a.distanceTo(b), 5);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+    const c = a.clone().add(b).multiplyScalar(0.5);
+    add(iron, geo, c.x, c.y, c.z);
+  };
+  const leg = (k: number, f: number) => {
+    const a = (k / 8) * Math.PI * 2 + 0.2;
+    const out = 10.5 + (3.2 - 10.5) * f;
+    return new THREE.Vector3(lx + Math.cos(a) * out, foot + (neck - foot) * f, lz + Math.sin(a) * out);
+  };
+  for (let k = 0; k < 8; k++) {
+    strut(leg(k, 0), leg(k, 1), 0.34);
+    [0, 0.34, 0.67].forEach((f) => {
+      if (f) strut(leg(k, f), leg(k + 1, f), 0.2);
+      strut(leg(k, f), leg(k + 1, f + 0.33), 0.1);
+    });
+  }
+  add(black, new THREE.CylinderGeometry(4.2, 3.4, 1, 16), lx, neck + 0.4, lz);
+  add(black, new THREE.CylinderGeometry(2.5, 2.5, 5, 16), lx, neck + 3.2, lz);
+  add(black, new THREE.CylinderGeometry(3.2, 3.2, 0.5, 16), lx, neck + 5.9, lz);
+  add(glow(1.4, 7, 3), new THREE.CylinderGeometry(1.7, 1.7, 3, 16), lx, neck + 7.5, lz);
+  add(black, new THREE.ConeGeometry(2.6, 2.8, 16), lx, neck + 10.3, lz);
 
   // Masts in the harbour.
   const spar = rough(0x2a1a3c);

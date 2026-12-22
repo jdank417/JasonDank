@@ -13,14 +13,17 @@ type P3 = [number, number, number];
 
 // ================================================================== MAT 1070
 
-export type KiteDesign = 'sunburst' | 'chevron' | 'bands' | 'split';
+export type KiteDesign = 'plain' | 'sunburst' | 'chevron' | 'bands' | 'split';
 
 export interface MatLook {
   hull: string;
-  /** The flash along the topsides. */
-  flash: string;
-  /** Painted along the topsides. */
-  name?: string;
+  /** The flash along the topsides, if there is one, and the bottom paint. */
+  flash?: string;
+  bottom?: number;
+  /** Lettered on the quarters, a word to a line, in this colour. */
+  name?: [string[], string];
+  /** Pads along the lifelines. */
+  pads?: number;
   /** Spinnaker: its pattern, and body, second and accent colours. */
   kite: [KiteDesign, string, string, string];
   crew: number[];
@@ -49,10 +52,14 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
       chine: (s) => [0.955 - s * 0.12, 0.16 + Math.pow(s, 3) * 0.34],
       depth: (s) => 0.05 + 0.42 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 0.86 + 0.07)), 1.1),
       well: { to: 0.47, width: 0.66, drop: 0.42 },
-      topsides: [1, -1].map((side) => gloss({ map: topsidesTexture(look, side) })),
-      bottom: paint(0x15161d, 0.35),
-      deck: paint(0xc9c6cf, 0.75),
-      sole: paint(0x6d6a78, 0.9),
+      topsides: [1, -1].map((side) => {
+        const map = topsidesTexture(look, side);
+        // A little light of its own, so a lettered hull still reads against the sunset.
+        return gloss(look.name ? { map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2 } : { map });
+      }),
+      bottom: paint(look.bottom ?? 0x15161d, 0.35),
+      deck: paint(0xe9e7ee, 0.6),
+      sole: paint(0xcfccd8, 0.8),
     }),
   );
 
@@ -62,16 +69,16 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
   const black = paint(0x101116, 0.12, 0.2);
   for (const side of [1, -1]) fixed.add(rail(L, half, sheer, side, 0.032, carbon));
 
-  // Low coachroof with a wraparound window, hatch, instrument pod.
-  const roof = new THREE.Mesh(taper(new RoundedBoxGeometry(3.3, 0.46, 1.9, 5, 0.2), 0.62, 0.42), gloss({ color: 0xeceaf0 }));
-  roof.position.set(1.25, 1.17, 0);
-  const windows = new THREE.Mesh(taper(new RoundedBoxGeometry(2.7, 0.17, 1.95, 4, 0.08), 0.7, 0.8), black);
-  windows.position.set(1.15, 1.2, 0);
+  // Low coachroof with a long dark window down each side, and the hatch.
+  const roof = new THREE.Mesh(taper(new RoundedBoxGeometry(4.1, 0.5, 2.15, 5, 0.18), 0.5, 0.22), gloss({ color: 0xf4f2f6 }));
+  roof.position.set(1.0, 1.14, 0);
+  const windows = new THREE.Mesh(taper(new RoundedBoxGeometry(2.5, 0.15, 2.2, 4, 0.06), 0.68, 0.5), black);
+  windows.position.set(0.75, 1.17, 0);
   const hatch = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.05, 0.62, 3, 0.02), black);
-  hatch.position.set(3.3, 1.2, 0);
+  hatch.position.set(3.7, 1.22, 0);
   fixed.add(roof, windows, hatch);
 
-  // Winches, twin wheels' worth of hardware kept to a tiller, traveller and jammers.
+  // Winches, stanchions and lifelines, traveller.
   for (const side of [1, -1]) {
     for (const x of [-0.9, -2.6]) {
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.17, 20), steel);
@@ -84,17 +91,36 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
     const tops: P3[] = [0.08, 0.3, 0.52, 0.72, 0.88].map((s) => {
       const foot: P3 = [(s - 0.5) * L, sheer(s), side * (half(s) - 0.05)];
       const top: P3 = [foot[0], foot[1] + 0.62, foot[2] * 0.985];
-      fixed.add(tube(foot, top, 0.013, steel));
+      fixed.add(tube(foot, top, 0.018, carbon));
       return top;
     });
-    for (let i = 0; i < tops.length - 1; i++) fixed.add(tube(tops[i], tops[i + 1], 0.007, steel));
+    for (let i = 0; i < tops.length - 1; i++) {
+      fixed.add(tube(tops[i], tops[i + 1], 0.007, steel));
+      if (look.pads && i < 3) {
+        const low = (p: P3, along: number): P3 => [p[0] + along, p[1] - 0.3, p[2]];
+        fixed.add(tube(low(tops[i], 0.08), low(tops[i + 1], -0.08), 0.05, paint(look.pads, 0.7)));
+      }
+    }
     fixed.add(tube(tops[4], [L / 2 - 0.1, sheer(1) + 0.62, side * 0.12], 0.014, steel));
     fixed.add(tube([L / 2 - 0.1, sheer(1) + 0.62, side * 0.12], [L / 2 - 0.3, sheer(1), side * 0.1], 0.014, steel));
   }
   fixed.add(tube([L / 2 - 0.1, sheer(1) + 0.62, -0.12], [L / 2 - 0.1, sheer(1) + 0.62, 0.12], 0.014, steel));
   fixed.add(tube([-2.4, 0.72, -1.1], [-2.4, 0.72, 1.1], 0.03, steel));
-  fixed.add(tube([-5, 0.95, 0], [-3.7, 1.05, 0.12], 0.03, carbon));
-  fixed.add(tube([-3.75, 1.05, 0.12], [-3.6, 1.35, 1.15], 0.012, carbon));
+
+  // Twin wheels on their pedestals.
+  for (const z of [0.98, -0.98]) {
+    const hub: P3 = [-3.55, 1.22, z];
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 8, 40), black);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.set(...hub);
+    const pedestal = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.78, 0.2, 3, 0.05), gloss({ color: 0xf4f2f6 }));
+    pedestal.position.set(-3.38, 0.95, z);
+    fixed.add(rim, pedestal);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      fixed.add(tube(hub, [hub[0], hub[1] + Math.cos(a) * 0.52, z + Math.sin(a) * 0.52], 0.016, black));
+    }
+  }
 
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.7, 0.1), black);
   fin.position.set(0.3, -1.2, 0);
@@ -102,14 +128,15 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
   rudder.position.set(-L / 2 + 0.7, -0.65, 0);
   fixed.add(fin, rudder);
 
-  // Rig: bowsprit, mast, two pairs of swept spreaders, wires, furled jib.
+  // Rig: bowsprit, alloy mast, two pairs of swept spreaders and the wires; the jib is down on the foredeck.
   const bowX = L / 2;
   const deckY = 1.15;
   const mastX = bowX - 4.15;
   const mastTop = deckY + 15.7;
   fixed.add(tube([bowX - 0.7, 1.2, 0], [bowX + 1.95, 1.12, 0], 0.055, carbon));
   fixed.add(tube([bowX + 1.6, 1.12, 0], [bowX - 0.02, 0.35, 0], 0.012, wire));
-  fixed.add(tube([mastX, deckY, 0], [mastX, mastTop, 0], 0.095, carbon, 0.06));
+  const alloy = paint(0xc3c6ce, 0.3, 0.55);
+  fixed.add(tube([mastX, deckY, 0], [mastX, mastTop, 0], 0.1, alloy, 0.065));
   const spreaders: [number, number][] = [[deckY + 5.3, 1.05], [deckY + 10.1, 0.78]];
   for (const side of [1, -1]) {
     let below: P3 = [mastX - 0.55, sheer(0.55), side * (half(0.55) - 0.12)];
@@ -123,7 +150,10 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
     fixed.add(tube(below, [mastX, mastTop - 0.7, 0], 0.012, wire));
   }
   fixed.add(tube([mastX, mastTop - 0.05, 0], [-L / 2 + 0.15, 1.0, 0], 0.01, wire));
-  fixed.add(tube([bowX - 0.12, 1.3, 0], [mastX + 0.12, deckY + 13.6, 0], 0.075, paint(0xb9b4c4, 0.8), 0.045));
+  fixed.add(tube([bowX - 0.12, 1.25, 0], [mastX + 0.12, deckY + 13.6, 0], 0.012, wire));
+  for (const [x, z, long, r] of [[3.2, 0.42, 2.2, 0.15], [2.9, 0.62, 1.7, 0.12], [3.7, 0.3, 1.2, 0.17]]) {
+    fixed.add(tube([x - long / 2, 1.24, z + 0.12], [x + long / 2, 1.3, z - 0.12], r, paint(0x33343d, 0.85), r * 0.6));
+  }
   fixed.add(tube([mastX, mastTop, 0], [mastX - 0.1, mastTop + 0.6, 0], 0.008, wire));
 
   // Main: a square-top membrane sail, right out to leeward on its boom.
@@ -132,11 +162,11 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
   motion.add(main);
   const boomY = deckY + 1.15;
   const boom = new THREE.Group();
-  boom.add(tube([0, boomY, 0], [-4.95, boomY + 0.05, 0], 0.075, carbon));
+  boom.add(tube([0, boomY, 0], [-4.95, boomY + 0.05, 0], 0.1, paint(0xd7d8de, 0.45)));
   boom.add(tube([0.02, deckY + 0.12, 0], [-1.35, boomY - 0.05, 0], 0.03, carbon));
   main.add(bake(boom));
   const mainGeo = patch(16, 26);
-  main.add(new THREE.Mesh(mainGeo, cloth(membraneTexture(), sun, 0.5)));
+  main.add(new THREE.Mesh(mainGeo, cloth(membraneTexture(), sun, 0.5, true)));
   const shapeMain = (t: number, puff: number) =>
     setPatch(mainGeo, 16, 26, (u, v) => {
       const chord = 4.9 - v * 3.35 + Math.sin(Math.PI * v) * 0.62;
@@ -327,6 +357,52 @@ export function buildFJ(look: FjLook, sun: SunUniform): Boat {
       main.rotation.y = -1.36 + Math.sin(t * 0.6) * 0.05;
     },
   };
+}
+
+// ================================================================== motor yacht
+
+/** A flybridge motor yacht, about 15 m, for the delivery up the East Coast. */
+export function buildYacht(): Boat {
+  const L = 15;
+  const B = 4.6;
+  const root = new THREE.Group();
+  const motion = new THREE.Group();
+  const fixed = new THREE.Group();
+  root.add(motion);
+  const half = (s: number) => (B / 2) * (s < 0.5 ? 0.92 + 0.08 * Math.sin(s * Math.PI) : 1 - Math.pow((s - 0.5) / 0.5, 2.2) * 0.97);
+  const sheer = (s: number) => 1.5 + s * s * 0.95;
+  const white = gloss({ color: 0xf6f4f8 });
+  const teak = paint(0xb58a5e, 0.7);
+  const glass = paint(0x141a2c, 0.12, 0.3);
+  fixed.add(
+    hull({
+      L,
+      half,
+      sheer,
+      chine: (s) => [0.92 - s * 0.2, 0.3 + Math.pow(s, 3) * 0.8],
+      depth: () => 0.5,
+      well: { to: 0.2, width: 0.8, drop: 0.5 },
+      topsides: [white, white],
+      bottom: paint(0x1b2560, 0.4),
+      deck: paint(0xe9e7ee, 0.6),
+      sole: teak,
+    }),
+  );
+  for (const side of [1, -1]) fixed.add(rail(L, half, sheer, side, 0.06, paint(0x1b2560, 0.4)));
+  const house = (long: number, high: number, wide: number, x: number, y: number, mat: THREE.Material) => {
+    const mesh = new THREE.Mesh(taper(new RoundedBoxGeometry(long, high, wide, 4, 0.22), 0.62, 0.75), mat);
+    mesh.position.set(x, y, 0);
+    fixed.add(mesh);
+  };
+  house(8.4, 2.1, 3.7, -0.2, 2.6, white);
+  house(7.6, 0.75, 3.78, -0.1, 2.95, glass);
+  house(5.6, 0.7, 3.5, -1.4, 3.85, white);
+  house(1.5, 0.6, 2.6, 0.9, 4.35, glass);
+  house(3.4, 0.14, 3, -1.9, 5.75, white);
+  for (const z of [1.2, -1.2]) for (const x of [-3.2, -0.7]) fixed.add(tube([x, 4, z], [x, 5.75, z], 0.05, white));
+  fixed.add(tube([-2.4, 5.8, 0], [-2.7, 7.4, 0], 0.04, white));
+  motion.add(bake(fixed));
+  return { root, motion, bow: L / 2, stern: -L / 2, half: B / 2, animate() {} };
 }
 
 // ================================================================== hull
@@ -575,12 +651,21 @@ function setPatch(geo: THREE.BufferGeometry, cols: number, rows: number, at: (u:
   geo.computeBoundingSphere();
 }
 
-/** Sailcloth: matt, and lit through from behind when the sun is on the far side. */
-function cloth(map: THREE.Texture, sun: SunUniform, through: number) {
+/**
+ * Sailcloth: matt, and lit through from behind when the sun is on the far side.
+ * A two-faced sail has a texture with its two sides next to each other.
+ */
+function cloth(map: THREE.Texture, sun: SunUniform, through: number, twoFaced = false) {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.62, side: THREE.DoubleSide, envMapIntensity: 0.7 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSun = sun;
     shader.uniforms.uThrough = { value: through };
+    if (twoFaced) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        'diffuseColor *= texture2D(map, vec2(vMapUv.x * 0.5 + (gl_FrontFacing ? 0.0 : 0.5), vMapUv.y));',
+      );
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSun; uniform float uThrough;')
       .replace(
@@ -592,6 +677,7 @@ function cloth(map: THREE.Texture, sun: SunUniform, through: number) {
          #include <opaque_fragment>`,
       );
   };
+  material.customProgramCacheKey = () => `cloth${twoFaced}`;
   return material;
 }
 
@@ -640,7 +726,16 @@ function kiteTexture([design, body, second, accent]: MatLook['kite']) {
     ctx.fillStyle = body;
     ctx.fillRect(0, 0, w, h);
     const gores = 10;
-    if (design === 'sunburst') {
+    if (design === 'plain') {
+      // Darker gores at the head and clews, as the doubled cloth there looks.
+      const fade = ctx.createLinearGradient(0, 0, 0, h);
+      fade.addColorStop(0, second);
+      fade.addColorStop(0.3, body);
+      fade.addColorStop(0.8, body);
+      fade.addColorStop(1, second);
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, w, h);
+    } else if (design === 'sunburst') {
       for (let i = 0; i < gores; i += 2) {
         const x = (i / gores) * w;
         poly(ctx, second, [[x, 0], [x + w / gores, 0], [x + w / gores, h * 0.5], [x + w / gores / 2, h * 0.6], [x, h * 0.5]]);
@@ -659,8 +754,8 @@ function kiteTexture([design, body, second, accent]: MatLook['kite']) {
       poly(ctx, accent, [[w * 0.42, 0], [w * 0.52, 0], [w * 0.22, h], [w * 0.05, h]]);
     }
     // Seams.
-    ctx.strokeStyle = 'rgba(20,10,40,0.2)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = design === 'plain' ? 'rgba(8,10,40,0.62)' : 'rgba(20,10,40,0.2)';
+    ctx.lineWidth = design === 'plain' ? 4 : 3;
     const line = (x0: number, y0: number, x1: number, y1: number) => {
       ctx.beginPath();
       ctx.moveTo(x0, y0);
@@ -687,36 +782,54 @@ function kiteTexture([design, body, second, accent]: MatLook['kite']) {
   });
 }
 
-/** A black membrane main: load-bearing yarns sweeping out of each corner, with battens. */
+/** A charcoal membrane main, both faces side by side: yarns sweeping out of the corners, white draft stripes, the class number. */
 function membraneTexture() {
-  return canvasTexture(512, 1024, (ctx, w, h) => {
-    const shade = ctx.createLinearGradient(0, 0, w, 0);
-    shade.addColorStop(0, '#3a3944');
-    shade.addColorStop(1, '#24242d');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, w, h);
-    const yarns = (x0: number, y0: number, x1: number, y1: number, bend: number, tone: string) => {
-      ctx.strokeStyle = tone;
-      ctx.lineWidth = 1.6;
-      for (let i = -14; i <= 14; i++) {
+  return canvasTexture(1536, 1536, (ctx, full, h) => {
+    const w = full / 2;
+    for (const face of [0, 1]) {
+      ctx.save();
+      ctx.translate(face * w, 0);
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      const shade = ctx.createLinearGradient(0, 0, w, 0);
+      shade.addColorStop(0, '#45454f');
+      shade.addColorStop(1, '#2c2c35');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
+      const yarns = (x0: number, y0: number, x1: number, y1: number, bend: number, alpha: number) => {
+        ctx.strokeStyle = `rgba(200,195,220,${alpha})`;
+        ctx.lineWidth = 1.6;
+        for (let i = -14; i <= 14; i++) {
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo((x0 + x1) / 2 + i * bend, (y0 + y1) / 2 + i * bend * 0.4, x1, y1);
+          ctx.stroke();
+        }
+      };
+      yarns(w, h, w * 0.35, 0, 40, 0.14);
+      yarns(0, h, w * 0.2, 0, 34, 0.1);
+      yarns(w, h, 0, h * 0.94, 9, 0.14);
+      ctx.fillStyle = 'rgba(8,8,14,0.4)';
+      for (let i = 0; i < 6; i++) ctx.fillRect(0, h * (0.045 + i * 0.158), w, 8);
+      ctx.strokeStyle = '#f2f0f6';
+      ctx.lineWidth = 11;
+      for (const y of [0.24, 0.5, 0.76]) {
         ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo((x0 + x1) / 2 + i * bend, (y0 + y1) / 2 + i * bend * 0.4, x1, y1);
+        ctx.moveTo(0, h * y);
+        ctx.quadraticCurveTo(w / 2, h * (y + 0.022), w * 0.97, h * (y + 0.008));
         ctx.stroke();
       }
-    };
-    yarns(w, h, w * 0.35, 0, 30, 'rgba(190,180,215,0.17)');
-    yarns(0, h, w * 0.2, 0, 24, 'rgba(190,180,215,0.13)');
-    yarns(w, h, 0, h * 0.94, 7, 'rgba(190,180,215,0.15)');
-    for (let i = 0; i < 6; i++) {
-      const y = h * (0.045 + i * 0.158);
-      ctx.fillStyle = 'rgba(8,8,14,0.55)';
-      ctx.fillRect(0, y, w, 9);
-      ctx.fillStyle = 'rgba(215,205,235,0.25)';
-      ctx.fillRect(0, y + 9, w, 2);
+      // The sail tapers, so the number is set wide to look right on it.
+      ctx.translate(w * 0.62, h * 0.445);
+      ctx.scale(face ? -1.5 : 1.5, 1);
+      ctx.font = `800 ${h * 0.072}px "Helvetica Neue", Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f2f0f6';
+      ctx.fillText('1070', 0, 0);
+      ctx.restore();
     }
-    ctx.fillStyle = '#ff7a2e';
-    for (const y of [0.3, 0.55, 0.78]) ctx.fillRect(w * 0.12, h * y, w * 0.76, 5);
   });
 }
 
@@ -730,17 +843,30 @@ function topsidesTexture(look: MatLook, side: number) {
     }
     ctx.fillStyle = look.hull;
     ctx.fillRect(0, 0, w, h);
-    poly(ctx, look.flash, [[w, h * 0.1], [w, h * 0.62], [w * 0.3, h * 0.9], [0, h * 0.96], [0, h * 0.86], [w * 0.55, h * 0.62]]);
-    ctx.fillStyle = '#15161d';
+    if (look.flash) poly(ctx, look.flash, [[w, h * 0.1], [w, h * 0.62], [w * 0.3, h * 0.9], [0, h * 0.96], [0, h * 0.86], [w * 0.55, h * 0.62]]);
+    ctx.fillStyle = `#${(look.bottom ?? 0x15161d).toString(16).padStart(6, '0')}`;
     ctx.fillRect(0, h * 0.95, w, h * 0.05);
     ctx.restore();
-    if (look.name) {
-      ctx.font = `italic 800 ${h * 0.52}px "Helvetica Neue", Arial, sans-serif`;
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#1b1d3a';
-      ctx.textAlign = side > 0 ? 'left' : 'right';
-      ctx.fillText(look.name, side > 0 ? w * 0.3 : w * 0.7, h * 0.36);
-    }
+    if (!look.name) return;
+    // Fat, tall block letters with a black drop shadow, fitted to a set width whatever the font.
+    const [words, color] = look.name;
+    const size = h * 0.5;
+    ctx.font = `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+    const widest = Math.max(...words.map((word) => ctx.measureText(word).width));
+    ctx.translate(side > 0 ? w * 0.03 : w * 0.97, h * 0.25);
+    ctx.scale((w * 0.3) / widest, 1);
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'miter';
+    ctx.lineWidth = size * 0.1;
+    words.forEach((word, i) => {
+      const x = (side > 0 ? 0 : -widest) + (widest - ctx.measureText(word).width) / 2;
+      const y = i * h * 0.46;
+      for (const [dx, dy, tone] of [[8, 9, '#10111c'], [0, 0, color]] as const) {
+        ctx.fillStyle = ctx.strokeStyle = tone;
+        ctx.strokeText(word, x + dx, y + dy);
+        ctx.fillText(word, x + dx, y + dy);
+      }
+    });
   });
 }
 

@@ -268,8 +268,9 @@ mark {
 /* "Where I've sailed" map (SailedMap). Land is a tint between the border and
    card tokens, so the chart follows the theme like everything else. */
 .sailed-map {
-  --land: color-mix(in srgb, var(--border) 75%, var(--card));
-  --coast: color-mix(in srgb, var(--muted) 55%, transparent);
+  --land: #35184a;
+  --coast: color-mix(in srgb, var(--signal) 55%, transparent);
+  background: linear-gradient(to bottom, #4a1f5e, #1d1758 45%, #0f0d38);
 }
 .map-land {
   fill: var(--land);
@@ -286,7 +287,7 @@ mark {
   stroke-width: 5.5px;
 }
 .map-river {
-  stroke: var(--card);
+  stroke: #1d1758;
   stroke-width: 4px;
 }
 .map-route {
