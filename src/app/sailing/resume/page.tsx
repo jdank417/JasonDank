@@ -25,18 +25,19 @@ function Flags({ flags }: { flags: BurgeeKey[] }) {
 
 /**
  * The sailing résumé, built from the same data as /sailing. "Save as PDF"
- * prints just the sheet, like /resume (see the print rules in globals.css).
+ * prints just the sheet, like /resume (see the print rules in globals.css),
+ * in the sailing page's colours on white paper.
  */
 export default function SailingResumePage() {
   return (
-    <main id="main" className="min-h-screen bg-background py-8 sm:py-12 print:p-0">
+    <main id="main" data-scene="sundown" className="min-h-screen bg-background py-8 sm:py-12 print:p-0">
       <div className="mx-auto mb-6 flex max-w-[8.5in] flex-wrap items-center justify-between gap-3 px-5 sm:px-0 print:hidden">
         <p className="text-xs uppercase tracking-[0.12em] text-muted">Built from the same data as the sailing page</p>
         <PrintButton />
       </div>
 
-      <article id="resume" className="resume mx-auto max-w-[8.5in] bg-card px-6 py-8 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.35)] sm:border sm:border-border sm:px-[0.6in] sm:py-[0.55in]">
-        <header className="border-b-2 border-foreground pb-3">
+      <article id="resume" className="resume resume-dusk mx-auto max-w-[8.5in] rounded-lg px-6 py-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] sm:px-[0.6in] sm:py-[0.55in]">
+        <header className="pb-3">
           <h1 className="font-display text-[1.65rem] font-extrabold leading-none">Jason Dank</h1>
           <p className="mt-1.5 text-[0.8rem]">Sailing résumé · Boston, MA</p>
           <p className="mt-1 flex flex-wrap gap-x-3 text-[0.72rem] text-muted">

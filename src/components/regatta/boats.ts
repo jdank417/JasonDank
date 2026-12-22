@@ -33,8 +33,10 @@ export interface MatLook {
  * The MAT 1070: 10.7 m long and 3.62 m wide, with a plumb bow, a wide flat run
  * aft and an open transom. Its rig: I 14.7, J 4.15, P 14.35, E 4.9; a
  * square-top main and an asymmetric spinnaker of about 100 m² on a bowsprit.
+ * It runs under spinnaker with the wind on +z, unless it is `trimmed`: then
+ * it can also be sailed to any wind, on either tack.
  */
-export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
+export function buildMat1070(look: MatLook, sun: SunUniform, trimmed = false): Boat {
   const L = 10.7;
   const B = 3.62;
   const root = new THREE.Group();
@@ -167,13 +169,15 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
   main.add(bake(boom));
   const mainGeo = patch(16, 26);
   main.add(new THREE.Mesh(mainGeo, cloth(membraneTexture(), sun, 0.5, true)));
+  // How the sails are set: `side` is 1 with the wind on +z and -1 on -z, passing 0 as she tacks or gybes.
+  const set = { side: 1, boom: 1.12, kite: 1, jib: 0, reach: 0 };
   const shapeMain = (t: number, puff: number) =>
     setPatch(mainGeo, 16, 26, (u, v) => {
       const chord = 4.9 - v * 3.35 + Math.sin(Math.PI * v) * 0.62;
       const belly = Math.sin(Math.PI * Math.pow(u, 0.72)) * chord * (0.105 + puff * 0.02);
       const twist = u * v * v * chord * 0.42;
       const flick = Math.sin(t * 5 + v * 9) * u * u * u * 0.03;
-      return [-chord * u, boomY + 0.1 + v * (14.35 - u * 0.35), -belly - twist + flick];
+      return [-chord * u, boomY + 0.1 + v * (14.35 - u * 0.35), (-belly - twist * Math.min(1, set.boom)) * set.side + flick];
     });
 
   // The spinnaker: tack on the sprit, head at the masthead, clew aft to leeward.
@@ -185,12 +189,15 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
   const C = new THREE.Vector3(0.6, 3.5, -6.9);
   const sheet = tube([0, 0, 0], [0, 1, 0], 0.014, wire);
   motion.add(sheet);
+  const gather = new THREE.Vector3();
   const luffCtl = mid(T, H).add(new THREE.Vector3(4.6, 0.6, 1.5));
   const leechCtl = mid(C, H).add(new THREE.Vector3(1.3, 2.0, -5.2));
   const shapeKite = (t: number, puff: number) => {
+    kite.visible = sheet.visible = set.kite > 0.04;
+    if (!kite.visible) return;
     const breathe = 1 + (puff - 0.5) * 0.16;
     const curl = Math.pow(Math.max(0, Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1)), 2) * 1.1;
-    const clew = C.clone().add(new THREE.Vector3(Math.sin(t * 0.8) * 0.25, Math.sin(t * 1.1) * 0.25, 0));
+    const clew = C.clone().add(new THREE.Vector3(Math.sin(t * 0.8) * 0.25 - set.reach * 2.2, Math.sin(t * 1.1) * 0.25, set.reach * 2.4));
     setPatch(kiteGeo, 26, 30, (u, v) => {
       const p = bez(T, luffCtl, H, v).lerp(bez(clew, leechCtl, H, v), u);
       // Broad shoulders: full high up, and round across.
@@ -203,17 +210,23 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
       p.x -= edge * curl;
       p.z -= edge * curl * 0.8;
       p.x += Math.sin(t * 6 + v * 11 + u * 5) * 0.025;
-      return [p.x, p.y, p.z];
+      // Going up or down, it gathers in along the line from sprit to masthead.
+      if (set.kite < 1) p.lerp(gather.copy(T).lerp(H, v), 1 - set.kite);
+      return [p.x, p.y, p.z * set.side];
     });
-    aim(sheet, clew, new THREE.Vector3(-3.9, 1.1, -1.5));
+    clew.z *= set.side;
+    if (set.kite < 1) clew.lerp(T, 1 - set.kite);
+    aim(sheet, clew, new THREE.Vector3(-3.9, 1.1, -1.5 * set.side));
   };
 
   // Crew: hiked aft along the windward rail, helm furthest back, trimmer looking up.
   const spots: [number, number][] = [[-4.1, 1.5], [-3.35, 1.58], [-2.6, 1.62], [-1.85, 1.66], [-1.1, 1.68], [-0.35, 1.7]];
-  spots.forEach(([x, z], i) => fixed.add(sailor([x, sheer(0.2), z], look.crew[i % look.crew.length], 0.32 + (i % 2) * 0.12, i)));
+  const seat = (group: THREE.Group, side: number) =>
+    spots.forEach(([x, z], i) => group.add(sailor([x, sheer(0.2), z * side], look.crew[i % look.crew.length], 0.32 + (i % 2) * 0.12, i)));
+  if (!trimmed) seat(fixed, 1);
   motion.add(bake(fixed));
 
-  return {
+  const boat: Boat = {
     root,
     motion,
     bow: bowX,
@@ -222,9 +235,60 @@ export function buildMat1070(look: MatLook, sun: SunUniform): Boat {
     animate(t, puff) {
       shapeKite(t, puff);
       shapeMain(t, puff);
-      main.rotation.y = -1.12 + Math.sin(t * 0.5) * 0.035;
+      main.rotation.y = -set.boom * set.side + Math.sin(t * 0.5) * 0.035;
     },
   };
+  if (!trimmed) return boat;
+
+  // For any other wind: a jib for when the kite is down, and the crew on whichever rail is up.
+  const jibGeo = patch(12, 22);
+  const jib = new THREE.Mesh(jibGeo, cloth(membraneTexture(false), sun, 0.5, true));
+  motion.add(jib);
+  const rails = [1, -1].map((side) => {
+    const crew = new THREE.Group();
+    seat(crew, side);
+    const baked = bake(crew);
+    motion.add(baked);
+    return baked;
+  });
+  const tack = new THREE.Vector3(bowX - 0.15, 1.45, 0);
+  const head = new THREE.Vector3(mastX + 0.16, deckY + 13.3, 0);
+  const foot = new THREE.Vector3();
+  const shapeJib = () => {
+    jib.visible = set.jib > 0.04;
+    if (!jib.visible) return;
+    const out = 0.16 + set.boom * 0.62;
+    foot.set(tack.x - 4.3 * Math.cos(out), 1.9, -4.3 * Math.sin(out) * set.side);
+    setPatch(jibGeo, 12, 22, (u, v) => {
+      const p = tack.clone().lerp(head, v);
+      const leech = foot.clone().lerp(head, v);
+      p.lerp(leech, u * set.jib);
+      p.z -= Math.sin(Math.PI * Math.pow(u, 0.8)) * (1 - v) * 0.55 * set.side * set.jib;
+      return [p.x, p.y, p.z];
+    });
+  };
+  const { animate } = boat;
+  let flying = true;
+  boat.animate = (t, puff) => {
+    animate(t, puff);
+    shapeJib();
+  };
+  boat.sailTo = (wind, dt) => {
+    const off = Math.abs(wind);
+    // The kite is for running and broad reaching; it stays as it is through small wobbles.
+    flying = off > (flying ? 104 : 114);
+    const ease = (from: number, to: number, rate: number) => from + (to - from) * (1 - Math.exp(-dt * rate));
+    set.side = ease(set.side, wind < 0 ? -1 : 1, 7);
+    set.boom = ease(set.boom, THREE.MathUtils.clamp(0.1 + ((off - 38) / 122) * 1.16, 0.1, 1.26), 5);
+    set.reach = ease(set.reach, THREE.MathUtils.clamp((160 - off) / 50, 0, 1), 5);
+    set.kite = ease(set.kite, flying ? 1 : 0, flying ? 4 : 7);
+    set.jib = ease(set.jib, flying ? 0 : 1, 5);
+    rails[0].visible = set.side >= 0;
+    rails[1].visible = set.side < 0;
+    // Hard over upwind, nearly flat on a run.
+    return -set.side * (0.06 + 0.26 * THREE.MathUtils.clamp((150 - off) / 100, 0, 1));
+  };
+  return boat;
 }
 
 // ================================================================== FJ
@@ -783,7 +847,7 @@ function kiteTexture([design, body, second, accent]: MatLook['kite']) {
 }
 
 /** A charcoal membrane main, both faces side by side: yarns sweeping out of the corners, white draft stripes, the class number. */
-function membraneTexture() {
+function membraneTexture(numbered = true) {
   return canvasTexture(1536, 1536, (ctx, full, h) => {
     const w = full / 2;
     for (const face of [0, 1]) {
@@ -827,7 +891,7 @@ function membraneTexture() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f2f0f6';
-      ctx.fillText('1070', 0, 0);
+      if (numbered) ctx.fillText('1070', 0, 0);
       ctx.restore();
     }
   });

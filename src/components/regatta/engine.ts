@@ -21,6 +21,11 @@ export interface Boat {
   motion: THREE.Group;
   /** Called every frame with the time and a 0..1 puff strength. */
   animate(t: number, puff: number): void;
+  /**
+   * Trims for the wind, given as degrees off the bow (positive to starboard,
+   * +z), easing over `dt` seconds. Returns the heel for it, radians.
+   */
+  sailTo?(wind: number, dt: number): number;
   /** Bow and stern, metres from the centre along the boat. */
   bow: number;
   stern: number;

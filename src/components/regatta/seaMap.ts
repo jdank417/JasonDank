@@ -6,8 +6,10 @@ import { FAWN } from './scenes';
 /**
  * The "Where I've sailed" chart as a model at dusk: low land in a calm, dark
  * sea, with a few harbour lights and a boat to sail around it. It is kept
- * quiet on purpose, so the route and pins stand out. One shader draws land and water from a map of the
- * distance to the coast, so it costs little next to the racing scenes.
+ * quiet on purpose, so the route and pins stand out. The wind is always from
+ * the north, and the sailboat trims to it. One shader draws land and water
+ * from a map of the distance to the coast, so it costs little next to the
+ * racing scenes.
  */
 
 export interface SeaMap {
@@ -78,7 +80,7 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
   scene.add(ground, routeLine(spec.route, height, uniforms));
 
   const sun = { value: SUN };
-  const boat = spec.craft === 'mat' ? buildMat1070(FAWN, sun) : buildYacht();
+  const boat = spec.craft === 'mat' ? buildMat1070(FAWN, sun, true) : buildYacht();
   const long = boat.bow - boat.stern;
   const rig = new THREE.Group();
   rig.add(boat.root);
@@ -95,11 +97,15 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
   let ready = false;
   let shown = 0;
   let want = 0;
+  let wind = 180;
+  let heel = 0;
 
-  const draw = () => {
+  const draw = (dt = 0) => {
+    // With no time to ease in (a still picture, or a new start), sails go straight to their trim.
+    if (boat.sailTo) heel = boat.sailTo(wind, dt || 99);
     uniforms.uTime.value = time;
     boat.animate(time, 0.5 + 0.4 * Math.sin(time * 0.7));
-    boat.motion.rotation.set(Math.sin(time * 1.1) * 0.05 + (spec.craft === 'mat' ? 0.07 : 0), 0, Math.sin(time * 1.7) * 0.02);
+    boat.motion.rotation.set(Math.sin(time * 1.1) * 0.03 + heel, 0, Math.sin(time * 1.7) * 0.02);
     rig.visible = shown > 0.02;
     rig.scale.setScalar(((uniforms.uLong.value / long) * Math.max(0.02, shown)));
     renderer.render(scene, camera);
@@ -121,7 +127,7 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
     }
     time += dt;
     shown += (want - shown) * Math.min(1, dt * 7);
-    draw();
+    draw(dt);
   };
   const run = () => {
     cancelAnimationFrame(raf);
@@ -157,6 +163,8 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
       rig.position.set(x - 500, 0, y - height / 2);
       rig.rotation.y = Math.atan2(-south, east);
       uniforms.uBoat.value.set(x, y, east, south);
+      // Off the bow, positive to starboard: the wind is from due north.
+      wind = ((((-heading + 180) % 360) + 360) % 360) - 180;
       want = show ? 1 : 0;
       if (spec.still) {
         shown = want;

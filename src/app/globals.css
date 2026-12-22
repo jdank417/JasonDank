@@ -392,3 +392,33 @@ mark {
 .sd-glow-text {
   text-shadow: 0 0 18px rgba(255, 143, 46, 0.55), 0 2px 0 rgba(12, 8, 34, 0.9);
 }
+
+/* The sailing résumé: the same colours on white paper, on screen and in print. */
+.resume-dusk {
+  --background: #ffffff;
+  --foreground: #1c1440;
+  --muted: #5a4d7e;
+  --border: #ffb469;
+  --card: #ffffff;
+  background: #ffffff;
+  color: #1c1440;
+  color-scheme: light;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.resume-dusk header {
+  border-bottom: 3px solid #ff8f2e;
+}
+.resume-dusk h1 {
+  color: #3b1f86;
+}
+.resume-dusk h1 + p {
+  color: #b84a0c;
+}
+.resume-dusk section > h2 {
+  color: #5b2a9d;
+  border-bottom: 2px solid #ff8f2e;
+}
+.resume-dusk .resume-entry li > span[aria-hidden] {
+  color: #e8671a;
+}

@@ -165,6 +165,8 @@ export interface TrackPoint {
   lon: number;
   /** The boat pauses here: a place id, or a delivery stop's marker id. */
   at?: string;
+  /** The sailboat tacks here. Not part of the plotted route. */
+  tack?: boolean;
 }
 
 // The boat's course on each view, kept to the water. Points without `at`
@@ -174,7 +176,9 @@ const deliveryTrack: TrackPoint[] = delivery.map((pt, i) => ({ lat: pt.lat, lon:
 
 // Boston, Cape and Long Island legs are routed over water by
 // scripts/route-tracks.py; rerun it after changing a view's pins. Boston's run
-// down the Charles is added in front, along the river line.
+// down the Charles is added in front, along the river line. The map's wind is
+// from the north, so legs pointing close to it have `tack` points added by
+// hand: 42 degrees off the wind on each board, and checked to stay clear of land.
 export const tracks: Record<MapViewId, TrackPoint[]> = {
   'east-coast': deliveryTrack,
   boston: [
@@ -193,8 +197,13 @@ export const tracks: Record<MapViewId, TrackPoint[]> = {
     { lat: 42.2824, lon: -70.9348 },
     { lat: 42.298, lon: -70.912, at: 'hull' },
     { lat: 42.3016, lon: -70.9228 },
+    { lat: 42.305, lon: -70.927, tack: true },
+    { lat: 42.3221, lon: -70.9062, tack: true },
     { lat: 42.3328, lon: -70.9192 },
+    { lat: 42.3437, lon: -70.9325, tack: true },
+    { lat: 42.4601, lon: -70.7906, tack: true },
     { lat: 42.4936, lon: -70.8316 },
+    { lat: 42.4995, lon: -70.8244, tack: true },
     { lat: 42.5044, lon: -70.8304 },
     { lat: 42.5068, lon: -70.8364 },
     { lat: 42.5032, lon: -70.8436, at: 'marblehead' },
@@ -215,6 +224,7 @@ export const tracks: Record<MapViewId, TrackPoint[]> = {
     { lat: 40.776, lon: -72.694 },
     { lat: 40.838, lon: -72.478 },
     { lat: 40.848, lon: -72.476 },
+    { lat: 40.8553, lon: -72.4673, tack: true },
     { lat: 40.876, lon: -72.492 },
     { lat: 40.884, lon: -72.502 },
     { lat: 40.894, lon: -72.502 },

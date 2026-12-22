@@ -104,6 +104,11 @@ export default function SailedMap() {
 
   // Stable per view, so the boat's animation isn't restarted by re-renders.
   const track = useMemo(() => tracks[viewId].map((pt) => project(pt.lat, pt.lon)), [viewId, project]);
+  // The plotted route leaves out the boat's tacks.
+  const route = useMemo(
+    () => tracks[viewId].filter((pt) => !pt.tack).map((pt) => project(pt.lat, pt.lon)),
+    [viewId, project],
+  );
   const docks = useMemo(() => tracks[viewId].map((pt) => pt.at), [viewId]);
   const river = useMemo(() => (viewId === 'boston' ? charlesRiver.map(([lat, lon]) => project(lat, lon)) : []), [viewId, project]);
 
@@ -128,7 +133,7 @@ export default function SailedMap() {
               coast,
               height: view.height,
               river,
-              route: track,
+              route,
               craft: isCoast ? 'yacht' : 'mat',
               still: prefersReducedMotion(),
               onReady: () => setLive(viewId),
@@ -149,7 +154,7 @@ export default function SailedMap() {
       sea.current = null;
       setLive(null);
     };
-  }, [coast, view, viewId, isCoast, river, track]);
+  }, [coast, view, viewId, isCoast, river, route]);
   const onSail = useCallback((...to: Pose) => {
     pose.current = to;
     sea.current?.sail(...to);
@@ -216,7 +221,7 @@ export default function SailedMap() {
                 <polyline points={points(river)} className="map-river" vectorEffect="non-scaling-stroke" />
               </>
             )}
-            <polyline points={points(track)} className="map-route" vectorEffect="non-scaling-stroke" />
+            <polyline points={points(route)} className="map-route" vectorEffect="non-scaling-stroke" />
           </svg>
 
           <div
@@ -354,7 +359,7 @@ export default function SailedMap() {
 }
 
 // Seconds under way for one pass of each track, not counting stops.
-const TRAVEL_SECONDS: Record<MapViewId, number> = { 'east-coast': 22, boston: 16, cape: 7, 'long-island': 18 };
+const TRAVEL_SECONDS: Record<MapViewId, number> = { 'east-coast': 22, boston: 20, cape: 7, 'long-island': 18 };
 const DOCK_SECONDS = 1.1;
 const END_SECONDS = 1.6;
 
