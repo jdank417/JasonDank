@@ -250,8 +250,8 @@ export default function SailedMap() {
                 <span
                   className={`block rounded-full border transition-transform ${
                     active === m.id || docked === m.id
-                      ? 'h-3 w-3 border-foreground bg-accent shadow-[0_0_14px_3px_var(--accent)]'
-                      : 'h-2 w-2 border-[#1c0a00]/60 bg-signal shadow-[0_0_8px_1px_var(--accent)]'
+                      ? 'h-3 w-3 border-foreground bg-accent shadow-[0_0_8px_1px_var(--accent)]'
+                      : 'h-2 w-2 border-[#1c0a00]/60 bg-signal'
                   }`}
                 />
               </button>
@@ -540,14 +540,14 @@ function MarkerDot({ kind, active }: { kind: Place['kind']; active: boolean }) {
     // A racing mark: a small diamond.
     return (
       <span
-        className={`block rotate-45 border border-foreground bg-accent shadow-[0_0_12px_2px_var(--accent)] transition-transform ${active ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'}`}
+        className={`block rotate-45 border border-foreground bg-accent transition-transform ${active ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'}`}
       />
     );
   }
   return (
     <span
       className={`block rounded-full border-2 border-foreground transition-transform ${
-        active ? 'h-3.5 w-3.5 bg-accent shadow-[0_0_14px_3px_var(--accent)]' : 'h-2.5 w-2.5 bg-[#1b5fd6] shadow-[0_0_10px_1px_#4d86ff]'
+        active ? 'h-3.5 w-3.5 bg-accent' : 'h-2.5 w-2.5 bg-[#1b5fd6]'
       }`}
     />
   );
@@ -589,7 +589,7 @@ function DockLabel({ marker, view }: { marker: Marker; view: MapView }) {
 function Callout({ marker, view }: { marker: Marker; view: MapView }) {
   const [x, y] = marker.xy;
   const right = x > 600;
-  const below = y / view.height < 0.18;
+  const below = y / view.height < 0.32;
   return (
     <div
       className="pointer-events-none absolute z-10 w-max max-w-[min(15rem,70%)]"

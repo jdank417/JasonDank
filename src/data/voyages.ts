@@ -51,7 +51,7 @@ export const mapViews: MapView[] = [
     height: 1046.0,
     waters: [
       { name: 'Nantucket Sound', lat: 41.47, lon: -70.25 },
-      { name: 'Atlantic Ocean', lat: 41.4, lon: -69.98 },
+      { name: 'Atlantic Ocean', lat: 41.4, lon: -69.98, wide: true },
     ],
   },
   {

@@ -4,9 +4,9 @@ import { buildMat1070, buildYacht } from './boats';
 import { FAWN } from './scenes';
 
 /**
- * The "Where I've sailed" chart as a model at dusk: land raised out of a
- * moving sea, lit low from the west, with harbour lights along the shore and
- * a boat to sail around it. One shader draws land and water from a map of the
+ * The "Where I've sailed" chart as a model at dusk: low land in a calm, dark
+ * sea, with a few harbour lights and a boat to sail around it. It is kept
+ * quiet on purpose, so the route and pins stand out. One shader draws land and water from a map of the
  * distance to the coast, so it costs little next to the racing scenes.
  */
 
@@ -135,7 +135,7 @@ export function mountSeaMap(host: HTMLElement, spec: SeaMapSpec): SeaMap {
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     uniforms.uPx.value = 1000 / w;
-    uniforms.uLong.value = ((w < 420 ? 40 : 52) * 1000) / w;
+    uniforms.uLong.value = ((w < 420 ? 36 : 44) * 1000) / w;
     if (spec.still) {
       shown = want;
       draw();
@@ -340,10 +340,10 @@ function routeLine(route: [number, number][], height: number, uniforms: { uPx: {
         varying vec2 vAt; varying float vLong, vAlong;
         void main() {
           float d = length(vec2(vAt.x - clamp(vAt.x, 0.0, vLong), vAt.y)) / uPx;
-          float s = mod((vAlong + clamp(vAt.x, 0.0, vLong)) / uPx - uTime * 7.0, 12.0);
+          float s = mod((vAlong + clamp(vAt.x, 0.0, vLong)) / uPx - uTime * 3.0, 12.0);
           float dash = smoothstep(0.0, 1.0, s) * smoothstep(8.0, 7.0, s);
           float core = smoothstep(1.7, 0.8, d) * dash;
-          float halo = exp(-d * d * 0.09) * 0.2;
+          float halo = exp(-d * d * 0.12) * 0.07;
           vec3 c = vec3(1.0, 0.42, 0.1) * halo + vec3(1.0, 0.62, 0.24) * core;
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
@@ -394,53 +394,40 @@ const GROUND_FRAG = /* glsl */ `
     }
     float open = 1.0 - clamp(shade, 0.0, 1.0);
 
-    // ---- Land: wooded hills, sunlit on their western faces.
-    float e = 1.6;
+    // ---- Land: low hills, just catching the light on their western faces.
+    float e = 5.0;
     vec2 slope = vec2(land(vP + vec2(e, 0)) - land(vP - vec2(e, 0)), land(vP + vec2(0, e)) - land(vP - vec2(0, e))) / (2.0 * e);
-    vec2 tq = q / 2.4;
-    float tree = vnoise(tq);
-    slope += vec2(vnoise(tq + vec2(0.4, 0)) - tree, vnoise(tq + vec2(0, 0.4)) - tree) * 0.42;
-    vec3 n = normalize(vec3(-slope.x * 1.25, 1.0, -slope.y * 1.25));
+    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y) * vec3(0.7, 1.0, 0.7));
     float lit = max(dot(n, uSun), 0.0) * open;
-    vec3 soil = mix(vec3(0.03, 0.013, 0.085), vec3(0.1, 0.026, 0.12), smoothstep(3.0, 24.0, at.y));
-    vec3 ground = soil * (0.45 + 0.4 * n.y + 0.5 * tree) + vec3(1.0, 0.24, 0.07) * pow(lit, 3.2) * (0.3 + at.y * 0.03);
-    ground += vec3(0.9, 0.36, 0.16) * smoothstep(uPx * 1.6, 0.0, sd) * (0.1 + 0.4 * open);
+    vec3 soil = mix(vec3(0.04, 0.022, 0.09), vec3(0.06, 0.028, 0.105), smoothstep(3.0, 26.0, at.y));
+    vec3 ground = soil * (0.75 + 0.25 * n.y) * (0.8 + 0.2 * open) + vec3(0.55, 0.16, 0.1) * pow(lit, 2.4) * 0.3;
 
-    // Harbour lights, thickest by the shore.
-    vec2 cell = floor(q / 8.0);
+    // A few harbour lights by the shore.
+    vec2 cell = floor(q / 11.0);
     vec2 jig = vec2(hash(cell + 3.1), hash(cell + 9.7)) * 0.36 + 0.32;
-    float r = length(q - (cell + jig) * 8.0);
-    float town = smoothstep(uPx * 1.5, uPx * 5.0, sd) * exp(-sd / (uPx * 26.0)) * smoothstep(0.4, 0.75, vnoise(q / 46.0));
-    float on = step(hash(cell * 1.7 + 5.0), town * 0.7) * (0.75 + 0.25 * sin(uTime * (1.0 + 3.0 * jig.x) + jig.y * 60.0));
-    ground += vec3(1.0, 0.42, 0.09) * on * (smoothstep(1.25, 0.3, r) * 2.4 + exp(-r * r * 0.4) * 0.5);
+    float r = length(q - (cell + jig) * 11.0);
+    float town = smoothstep(uPx * 1.5, uPx * 5.0, sd) * exp(-sd / (uPx * 14.0)) * smoothstep(0.4, 0.75, vnoise(q / 46.0));
+    float on = step(hash(cell * 1.7 + 5.0), town * 0.4) * (0.88 + 0.12 * sin(uTime * (0.5 + jig.x) + jig.y * 60.0));
+    ground += vec3(1.0, 0.42, 0.09) * on * (smoothstep(1.1, 0.3, r) * 1.1 + exp(-r * r * 0.4) * 0.2);
 
-    // ---- Water: the sunset lying in long streaks on a slow swell.
+    // ---- Water: dark and calm, warming a little toward the far side.
     float t = uTime;
-    vec2 swell = vec2(vnoise(q / vec2(64.0, 17.0) + vec2(t * 0.1, t * 0.09)), vnoise(q / vec2(31.0, 7.0) + vec2(-t * 0.16, t * 0.15)));
-    float chop = vnoise(q / vec2(13.0, 2.6) + vec2(t * 0.35, -t * 0.3));
-    float face = swell.x * 0.46 + swell.y * 0.34 + chop * 0.2;
-    float glow = 0.1 + 0.9 * pow(clamp(far, 0.0, 1.0), 1.4);
-    float near = exp(min(sd, 0.0) / (uPx * 9.0));
-    vec3 deep = mix(vec3(0.006, 0.007, 0.055), vec3(0.03, 0.012, 0.12), far);
-    vec3 sheen = mix(vec3(0.03, 0.03, 0.24), vec3(0.3, 0.055, 0.15), glow);
-    vec3 sea = mix(deep, sheen, smoothstep(0.3, 0.85, face));
-    sea += vec3(1.0, 0.27, 0.04) * smoothstep(0.52, 0.82, face) * glow * 0.72;
-    sea += vec3(1.4, 0.62, 0.18) * smoothstep(0.7, 0.95, chop) * smoothstep(0.52, 0.8, swell.y) * (glow + 0.08) * 0.55;
-    sea += vec3(0.012, 0.09, 0.2) * near * (0.7 + 0.6 * face);
-    sea *= 0.55 + 0.45 * open;
+    float swell = vnoise(q / vec2(120.0, 26.0) + vec2(t * 0.04, t * 0.05)) * 0.6 + vnoise(q / vec2(52.0, 9.0) + vec2(-t * 0.06, t * 0.07)) * 0.4;
+    float glow = pow(clamp(far, 0.0, 1.0), 1.6);
+    vec3 sea = mix(vec3(0.011, 0.012, 0.07), vec3(0.075, 0.026, 0.12), glow);
+    sea *= 0.86 + 0.28 * smoothstep(0.25, 0.8, swell);
+    sea += vec3(0.5, 0.15, 0.05) * smoothstep(0.6, 0.9, swell) * glow * 0.14;
+    sea += vec3(0.01, 0.035, 0.085) * exp(min(sd, 0.0) / (uPx * 12.0));
 
-    // Surf: a line or two rolling in and breaking on the shore.
-    float off = -sd / uPx + (vnoise(q / 11.0) - 0.5) * 3.0;
-    float roll = fract((off + t * 1.6) / 6.5);
-    float surf = smoothstep(0.7, 0.88, roll) * smoothstep(1.0, 0.92, roll) * exp(-max(off, 0.0) / 5.0) * 0.8;
-    surf += smoothstep(1.5, 0.2, off) * 0.55;
-    sea += vec3(0.8, 0.5, 0.52) * surf * (0.2 + 0.5 * vnoise(q / 3.0 + t * 0.3));
+    // One soft line of surf, breathing in and out.
+    float off = -sd / uPx - 0.6 * sin(t * 0.6 + vnoise(q / 40.0) * 6.0);
+    sea += vec3(0.4, 0.25, 0.34) * smoothstep(1.9, 0.3, off) * 0.5;
 
     // The boat's wake.
     vec2 d = vP - uBoat.xy;
     float aft = -dot(d, uBoat.zw) / uLong, wide = abs(d.x * uBoat.w - d.y * uBoat.z) / uLong;
-    float arms = smoothstep(0.075, 0.0, abs(wide - 0.12 - aft * 0.2)) + smoothstep(0.13, 0.0, wide) * 0.8;
-    sea += vec3(0.95, 0.75, 0.8) * arms * smoothstep(-0.3, 0.1, aft) * exp(-max(aft, 0.0) * 1.1) * (0.25 + 0.6 * vnoise(q / 2.6)) * step(-0.5, aft);
+    float arms = smoothstep(0.06, 0.0, abs(wide - 0.1 - aft * 0.13)) + smoothstep(0.1, 0.0, wide) * 0.6;
+    sea += vec3(0.95, 0.75, 0.8) * arms * smoothstep(-0.3, 0.1, aft) * exp(-max(aft, 0.0) * 2.0) * (0.2 + 0.25 * vnoise(q / 2.6)) * step(-0.5, aft);
 
     float aa = max(fwidth(sd), 0.001) * 0.7;
     vec3 c = mix(sea, ground, smoothstep(-aa, aa, sd));
