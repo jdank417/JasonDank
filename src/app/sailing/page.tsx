@@ -6,7 +6,7 @@ import { Download, ExternalLink, Trophy } from 'lucide-react';
 import Burgee, { burgeeLabel, type BurgeeKey } from '@/components/Burgee';
 import { certifications, clubs, highlights, racing, type ClubEntry, type RaceEntry } from '@/data/sailing';
 import { CollapsePanel, ExpandOverlay, useDisclosure } from '@/components/mobile/Disclosure';
-import RegattaHero from '@/components/regatta/RegattaHero';
+import RaceScene from '@/components/regatta/RaceScene';
 import LatitudeRuler, { type RulerSection } from '@/components/LatitudeRuler';
 import ScrambleText from '@/components/ScrambleText';
 import SailedMap from '@/components/SailedMap';
@@ -35,7 +35,11 @@ export default function SailingPage() {
     <main id="main" data-scene="sundown" className="min-h-screen">
       <LatitudeRuler sections={SAILING_SECTIONS} />
       <section className="relative overflow-hidden border-b border-border">
-        <RegattaHero className="h-[min(88svh,820px)] min-h-[520px]">
+        <RaceScene
+          scene="mat"
+          label="A 3D fleet of MAT 1070 sportboats surfing downwind toward you under glowing spinnakers, the sun setting over Marblehead's harbor and lighthouse behind them."
+          className="h-[min(88svh,820px)] min-h-[520px]"
+        >
           <div className="mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-10 sm:px-8 sm:pb-14">
             <motion.div
               initial={{ opacity: 0, y: 8 }}
@@ -65,7 +69,7 @@ export default function SailingPage() {
               sailing résumé.
             </motion.p>
           </div>
-        </RegattaHero>
+        </RaceScene>
 
         <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pb-20">
           <motion.p
@@ -187,6 +191,16 @@ export default function SailingPage() {
 
       <section id="clubs" className="py-16">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <RaceScene
+            scene="fj"
+            label="A 3D fleet of college FJ dinghies running wing on wing down the Charles River at sunset, big sail numbers on their sails, with a Boston skyline behind."
+            className="mb-10 h-[300px] rounded-xl border border-border sm:h-[420px]"
+          >
+            <p className="sd-glow-text absolute bottom-5 left-6 text-xs uppercase tracking-[0.15em] text-foreground/90 sm:bottom-7 sm:left-8">
+              FJs on the Charles · Wentworth Sailing
+            </p>
+          </RaceScene>
+
           <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-border pb-4">
             <span className="text-sm text-muted">§02</span>
             <h2 className="font-display text-display font-extrabold max-sm:text-[1.6rem]">
