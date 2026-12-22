@@ -36,7 +36,7 @@ export default function SailingResumePage() {
         <PrintButton />
       </div>
 
-      <article id="resume" className="resume resume-dusk mx-auto max-w-[8.5in] rounded-lg px-6 py-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] sm:px-[0.6in] sm:py-[0.55in]">
+      <article id="resume" className="resume resume-dusk mx-auto max-w-[8.5in] rounded-lg px-6 py-8 shadow-[0_30px_80px_-30px_rgba(28,20,64,0.6)] sm:px-[0.6in] sm:py-[0.55in]">
         <header className="pb-3">
           <h1 className="font-display text-[1.65rem] font-extrabold leading-none">Jason Dank</h1>
           <p className="mt-1.5 text-[0.8rem]">Sailing résumé · Boston, MA</p>

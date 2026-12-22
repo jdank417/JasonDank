@@ -204,7 +204,7 @@ export default function SailedMap() {
         className={`m-0 lg:col-start-5 lg:row-span-2 lg:row-start-1 ${isCoast ? 'lg:col-span-5' : 'lg:col-span-8'}`}
       >
         <div
-          className="sailed-map relative mx-auto w-full overflow-hidden rounded-xl border border-border"
+          className="sailed-map dusk-panel relative mx-auto w-full overflow-hidden rounded-xl border border-border"
           style={{ aspectRatio: lens.aspect.toFixed(4), maxWidth: `calc(76vh * ${lens.aspect.toFixed(4)})` }}
           onMouseLeave={() => setActive(null)}
         >

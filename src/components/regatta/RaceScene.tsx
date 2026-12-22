@@ -51,14 +51,14 @@ export default function RaceScene({
 
   return (
     <div
-      className={`relative isolate overflow-hidden ${className}`}
+      className={`dusk-panel relative isolate overflow-hidden ${className}`}
       style={{
         background:
           'linear-gradient(to bottom, #0f0a33 0%, #3b1f86 32%, #c2486a 52%, #ff9a3c 58%, #2a2a70 59%, #0c0822 100%)',
       }}
     >
       <div ref={hostRef} role="img" aria-label={label} className="absolute inset-0" />
-      {/* Fade into the page under the text. */}
+      {/* Darker under the text. In the dark theme this runs on into the page. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"

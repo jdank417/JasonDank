@@ -71,7 +71,7 @@ export default function SailingPage() {
           </div>
         </RaceScene>
 
-        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pb-20">
+        <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-10">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
