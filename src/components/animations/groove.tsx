@@ -1,7 +1,8 @@
 import { draw, fade, keyframes, play, SYSTEM_FONT, type Scene, type Stop } from './kit';
+import { MARK } from '../groove/Mark';
 
 // ---------------------------------------------------------------------------
-// Groove, illustrated. Album tiles wait in a queue under the AI DJ's sparkle.
+// Groove, illustrated. Album tiles wait in a queue under the AI DJ, Groove's logo.
 // A happy song plays and the AirPods barely move: the ring stops at 22% and
 // the tile drops away. The DJ skips over the other happy song to pick a dark
 // one, and now the AirPods bob on the beat, notes float up and the ring fills
@@ -18,7 +19,8 @@ const K = (name: string, stops: Stop[]) =>
   keyframes(name, [...stops.map(([p, v]): Stop => [sc(p), v]), [100, stops[stops.length - 1][1]]]);
 const F = (name: string, at: number[]) => fade(name, at.map(sc));
 const D = (name: string, at: number[]) => draw(name, at.map(sc));
-const PINK = '#ec4899';
+const PINK = '#ea3a8f';
+const VIOLET = '#9b4dff';
 const AMBER = '#f59e0b';
 
 const STAGE = { x: 410, y: 206, s: 140 };
@@ -85,7 +87,8 @@ export default function groove(): Scene {
     K('gv-sunny', [[0, 'opacity:1'], [35, 'opacity:1'], [38, 'opacity:.35'], [46, 'opacity:.35'], [50, 'opacity:1'], [100, 'opacity:1']]),
     D('gv-arc1', [35, 40, 46, 48]),
     F('gv-say1', [36, 39, 48, 51]),
-    keyframes('gv-dj', [[0, 'transform:scale(1) rotate(0)'], [sc(34), 'transform:scale(1) rotate(0)'], [sc(37), 'transform:scale(1.35) rotate(45deg)'], [sc(40), 'transform:scale(1) rotate(90deg)'], [80, 'transform:scale(1) rotate(90deg)'], [82, 'transform:scale(1.35) rotate(135deg)'], [84, 'transform:scale(1) rotate(180deg)'], [100, 'transform:scale(1) rotate(180deg)']]),
+    // The logo nods while the DJ makes up its mind.
+    keyframes('gv-dj', [[0, 'transform:rotate(0deg)'], ...nods(sc(34), sc(42), 3, 14), [80, 'transform:rotate(0deg)'], ...nods(80, 85, 2, 14), [100, 'transform:rotate(0deg)']]),
 
     // The dark song: on stage, then up to the shelf.
     keyframes('gv-dark', [
@@ -149,9 +152,6 @@ export default function groove(): Scene {
     ]),
   ];
 
-  const sparkle = (cx: number, cy: number, r: number) =>
-    `M${cx} ${cy - r} C${cx + r * 0.18} ${cy - r * 0.18} ${cx + r * 0.18} ${cy - r * 0.18} ${cx + r} ${cy} C${cx + r * 0.18} ${cy + r * 0.18} ${cx + r * 0.18} ${cy + r * 0.18} ${cx} ${cy + r} C${cx - r * 0.18} ${cy + r * 0.18} ${cx - r * 0.18} ${cy + r * 0.18} ${cx - r} ${cy} C${cx - r * 0.18} ${cy - r * 0.18} ${cx - r * 0.18} ${cy - r * 0.18} ${cx} ${cy - r} Z`;
-
   const center = { x: STAGE.x + STAGE.s / 2, y: STAGE.y + STAGE.s / 2 };
   const ring = (frac: number, color: string, name: string, rest: number) => (
     <circle
@@ -176,13 +176,15 @@ export default function groove(): Scene {
 
       {/* The AI DJ */}
       <g transform="translate(250 196)">
-        <path d={sparkle(0, 0, 24)} fill="#a855f7" style={play('gv-dj', T, { transformBox: 'fill-box', transformOrigin: 'center' })} />
+        <g style={play('gv-dj', T, { transformBox: 'fill-box', transformOrigin: 'center' })}>
+          <path d={MARK.path} fillRule="evenodd" fill={VIOLET} transform={`scale(.62) translate(${-MARK.width / 2} ${-MARK.height / 2})`} />
+        </g>
       </g>
-      <text x="250" y="244" fontSize="14" fontWeight="800" textAnchor="middle" letterSpacing="1" fill="#a855f7">AI DJ</text>
-      <path d="M238 220 C200 238 170 260 165 290" pathLength={1} fill="none" stroke="#a855f7" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1" style={play('gv-arc1', T, { strokeDashoffset: 1 })} />
-      <path d="M232 214 C160 226 90 250 81 290" pathLength={1} fill="none" stroke="#a855f7" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1" style={play('gv-arc2', T, { strokeDashoffset: 1 })} />
+      <text x="250" y="244" fontSize="14" fontWeight="800" textAnchor="middle" letterSpacing="1" fill={VIOLET}>AI DJ</text>
+      <path d="M238 220 C200 238 170 260 165 290" pathLength={1} fill="none" stroke={VIOLET} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1" style={play('gv-arc1', T, { strokeDashoffset: 1 })} />
+      <path d="M232 214 C160 226 90 250 81 290" pathLength={1} fill="none" stroke={VIOLET} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1" style={play('gv-arc2', T, { strokeDashoffset: 1 })} />
       <g style={play('gv-say1', T, { opacity: 0 })}>
-        <rect x="160" y="128" width="180" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
+        <rect x="160" y="128" width="180" height="36" rx="18" fill={VIOLET} fillOpacity="0.16" />
         <text x="250" y="152" fontSize="16" fontWeight="700" textAnchor="middle" className="fill-foreground">something darker</text>
       </g>
 
@@ -199,13 +201,13 @@ export default function groove(): Scene {
         <text x="236" y="83" fontSize="17" fontWeight="800" fill="#fff" clipPath="url(#gv-typed)">turn it up</text>
       </g>
       <g style={play('gv-dots', T, { opacity: 0 })}>
-        <rect x="216" y="128" width="68" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
+        <rect x="216" y="128" width="68" height="36" rx="18" fill={VIOLET} fillOpacity="0.16" />
         {[0, 1, 2].map((n) => (
-          <circle key={n} cx={236 + n * 14} cy="146" r="4" fill="#a855f7" style={play(`gv-dot${n}`, T)} />
+          <circle key={n} cx={236 + n * 14} cy="146" r="4" fill={VIOLET} style={play(`gv-dot${n}`, T)} />
         ))}
       </g>
       <g style={play('gv-say2', T, { opacity: 1 })}>
-        <rect x="150" y="128" width="200" height="36" rx="18" fill="#a855f7" fillOpacity="0.16" />
+        <rect x="150" y="128" width="200" height="36" rx="18" fill={VIOLET} fillOpacity="0.16" />
         <text x="250" y="152" fontSize="16" fontWeight="700" textAnchor="middle" className="fill-foreground">on it, energy up</text>
       </g>
 
@@ -276,8 +278,6 @@ export default function groove(): Scene {
         <circle r="40" fill="none" stroke={PINK} strokeWidth="3" style={play('gv-pop', T, { opacity: 0, transformBox: 'fill-box', transformOrigin: 'center' })} />
       </g>
       <text x="818" y="240" fontSize="16" fontWeight="800" textAnchor="middle" className="fill-muted">your taste</text>
-      <path d={sparkle(912, 112, 10)} fill={PINK} style={play('gv-pop', T, { opacity: 0, transformBox: 'fill-box', transformOrigin: 'center' })} />
-      <path d={sparkle(930, 140, 7)} fill="#a855f7" style={play('gv-pop', T, { opacity: 0, transformBox: 'fill-box', transformOrigin: 'center' })} />
     </g>
   );
   return { css, svg };

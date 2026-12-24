@@ -205,8 +205,8 @@ export const projects: Project[] = [
       'Groove is an Apple Music player for iPhone that learns what you like from how you move to it. With AirPods in, it reads your head movement for a steady rhythm, a model trained on you turns that into a read of whether you liked the song, and an on-device AI DJ picks what plays next, tells you why, and takes requests in plain words. Nothing leaves the phone.',
     why: 'Sometimes I just wish my phone could read my mind and know what I want to listen to. I figured this was the next best thing ;)',
     results: [
-      { value: '86%', label: 'of songs read right, on ratings the model never saw' },
-      { value: '82%', label: 'of the AI DJ’s picks rated good' },
+      { value: '81%', label: 'of the reads I’ve rated were right about whether I liked the song' },
+      { value: '87%', label: 'of the picks I’ve rated were good ones' },
       { value: '100%', label: 'on the iPhone: nothing about your listening or movement leaves it' },
     ],
     description: [
@@ -214,22 +214,14 @@ export const projects: Project[] = [
       'Movement is judged against each song’s energy, so slow sways count on a chill song and it takes more to count on an intense one. Each song’s movement becomes features: how much of it you spent in rhythm, how strong and how long the grooves were, whether your intensity matched the song’s energy, whether you came back to it, and how steady your tempo was. A small model on the phone weighs them into a read like “movement says 98% liked”, and retrains after every song: it starts from 1,500 practice sessions and shifts to your own listening as it builds up. Time spent still isn’t a signal, so pausing to talk never counts against a song. Skips, replays, stars and finished songs label what you liked, “Feeling this one?” ratings count three times as much, and the model is scored only on ratings it hadn’t seen when it made its read.',
       'Apple’s on-device Foundation Models tags every song once with an energy, a mood and a feel, and can be limited to tagging while the phone charges. In Groove Mode, the regular picker narrows the library to the best matches for the mood and the AI DJ makes the final choice, with a reason you can read: skip a song and it says “you skipped, so switching to something dark”. A variety slider runs from favorites to adventurous, the last 50 songs never repeat, and crossfades are fitted to each pair of songs, long when they match and quick when the mood changes.',
       'You can also just tell the DJ what you want. Type “play Alone next” or “less rap”, or say “Hey Siri, tell Groove DJ” and ask out loud, hands-free. The on-device model works out whether you named a song, an artist or a vibe: named songs get lined up, and asks like “more Radiohead” or “energy up” steer every pick for the rest of the session, until you tap to drop them. Siri reads the DJ’s reply back, and with nothing playing, a request starts a new session.',
-      'It’s also a full MusicKit player, with playlists, albums, search, a queue you can reorder and stars that sync with Apple Music favorites. An Insights screen shows what the model learned, your nod speed and how much of your movement is in rhythm, your taste by energy and mood, and when in the day you groove. All of it is computed on the iPhone.',
+      'It’s also a full MusicKit player, with playlists, albums, search and a queue you can reorder. The player takes its color from the album art in light and dark, Up next follows your finger as you swipe it open, and Groove works from the lock screen, Dynamic Island, widgets, CarPlay and Siri. Insights draws your groove print from every movement reading, plots the DJ’s confidence in a song as it plays, maps your library by how each song feels, and shows which kinds of movement give you away.',
     ],
     highlights: [
       'An iPhone music player and AI DJ that reads how you move to each song with AirPods in, then picks what plays next, says why, and takes requests by text or Siri.',
-      'A model trained on your own listening turns head-motion features into a read of what you liked, retrains after every song, and gets 86% right on ratings it never saw.',
+      'A model trained on your own listening turns head-motion features into a read of what you liked, retrains after every song, and is right on 81% of the reads I’ve rated.',
       'Apple’s on-device Foundation Models tags every song’s energy, mood and feel, makes the final pick and understands spoken or typed requests. Nothing leaves the iPhone.',
     ],
     technologies: ['Swift', 'SwiftUI', 'MusicKit', 'Core Motion', 'Foundation Models', 'App Intents', 'SwiftData', 'Swift Charts', 'Signal Processing'],
-    shots: [
-      { src: '/projects/groove/now-playing.webp', width: 600, height: 1304, alt: 'Groove Mode live: the on-device AI tagged the song energy 9, dark and heavy, the movement read says 98% liked from nodding at about 103 per minute, and the AI DJ explains its pick: you skipped, so switching to something dark (song and artwork hidden)', frame: 'phone' },
-      { src: '/projects/groove/home.webp', width: 600, height: 1304, alt: 'The home screen: Start Groove, mood chips for Chill, Focus, Hype and Surprise, the library, and top songs with their scores', frame: 'phone' },
-      { src: '/projects/groove/learned.webp', width: 600, height: 1304, alt: 'What the model learned: a weight for each movement feature, led by in-rhythm share, and your movement signature with a typical nod speed of 125 per minute', frame: 'phone' },
-      { src: '/projects/groove/ratings.webp', width: 600, height: 1304, alt: 'Your ratings: the model reads you right 86% of the time on ratings it never saw and 82% of its picks are good, beside the in-sample model check', frame: 'phone' },
-      { src: '/projects/groove/taste.webp', width: 600, height: 1304, alt: 'Your taste as the AI sees it: average score by song energy, scores by mood, and the artists you vibe to most', frame: 'phone' },
-      { src: '/projects/groove/groove-mode.webp', width: 600, height: 1304, alt: 'Groove Mode settings: AI DJ picks, a variety slider from favorites to adventurous, no repeats of the last 50 songs, and smart blend crossfades', frame: 'phone' },
-    ],
   },
   {
     id: 'bullbar',

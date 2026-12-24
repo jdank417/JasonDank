@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, FlaskConical, Github, Smartphone } from 'lucide-react';
+import { ExternalLink, FileText, FlaskConical, Github, Smartphone } from 'lucide-react';
 import ProjectAnimation from '@/components/animations';
+import GroovePage from '@/components/groove/GroovePage';
+import ProjectSteps from '@/components/ProjectSteps';
 import { projects, type Project, type Shot } from '@/data/projects';
 
 // One static page per project, generated at build time for the Pages export.
@@ -49,6 +51,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const project = projects[index];
   const prev = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
+  // Groove has a page of its own design.
+  if (project.id === 'groove') {
+    return <GroovePage project={project} prev={prev} next={next} position={`${index + 1} of ${projects.length}`} />;
+  }
   const { name, subtitle } = split(project.title);
   const shots = project.shots ?? [];
   const phones = shots.filter((s) => s.frame === 'phone');
@@ -66,11 +72,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </Link>{' '}
               / {project.year} · {index + 1} of {projects.length}
             </p>
-            {/* Step through the case studies without going back to the list. */}
-            <nav aria-label="More projects" className="flex shrink-0 gap-2">
-              <StepLink project={prev} direction="previous" />
-              <StepLink project={next} direction="next" />
-            </nav>
+            <ProjectSteps prev={prev} next={next} />
           </div>
           <h1 className="mt-4 font-display text-display font-extrabold">{name}</h1>
           {subtitle && <p className="mt-2 max-w-3xl text-lg italic text-muted sm:text-xl">{subtitle}</p>}
@@ -205,21 +207,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </section>
       )}
     </main>
-  );
-}
-
-function StepLink({ project, direction }: { project: Project; direction: 'previous' | 'next' }) {
-  const label = `${direction === 'previous' ? 'Previous' : 'Next'} project: ${split(project.title).name}`;
-  const Icon = direction === 'previous' ? ArrowLeft : ArrowRight;
-  return (
-    <Link
-      href={`/projects/${project.id}`}
-      aria-label={label}
-      title={label}
-      className="press inline-flex h-10 w-10 items-center justify-center rounded-md border border-border text-muted transition-colors hover:border-foreground hover:text-foreground"
-    >
-      <Icon className="h-4 w-4" />
-    </Link>
   );
 }
 
